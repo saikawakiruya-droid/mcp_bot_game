@@ -80,7 +80,8 @@ def verify_record(record: dict) -> list[str]:
 
 
 def save_record(record: dict, path) -> None:
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="
+") as f:
         json.dump(record, f, ensure_ascii=False, indent=1)
 
 
