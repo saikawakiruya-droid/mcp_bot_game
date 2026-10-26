@@ -3,7 +3,7 @@
 使い方(リポジトリのルートで):
     python -B experiments/engine_balance/run.py --pairs 300 --procs 2
 
-- 組の seed は 1000, 1001, ...(試算 res_prism_asymlock.md と同じ始まり。試算は 1000〜1149 の 150 seed × 席の入れ替え)
+- 組の seed は --seed0(既定 1000)から順に(試算 res_prism_asymlock.md と同じ始まり。試算は 1000〜1149 の 150 seed × 席の入れ替え)
 - 異なるボットの組: 各席のボットの乱数の種は試算と同じ(赤 seed*7919+1、青 seed*7919+2)
 - 同じボットの組: 席の種を使うと2試合目が1試合目の鏡写しになり必ず組の引き分けになる(critique の「新しい穴1」)。
   それとは別に、2試合目だけ乱数の種を変えた版(indep)も回す
@@ -105,8 +105,10 @@ def to_markdown(table, meta):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pairs", type=int, default=300)
+    ap.add_argument("--seed0", type=int, default=1000)
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--bots", default=",".join(BOTS))
+    ap.add_argument("--no-self", action="store_true", help="同じボット同士の組を回さない")
     ap.add_argument("--out", default=os.path.join(HERE, "results"))
     args = ap.parse_args()
     procs = max(1, min(2, args.procs))  # 同時に動かすプロセスは2つまで
@@ -114,19 +116,21 @@ def main():
     tasks = []
     for i, a in enumerate(names):
         for b in names[i:]:
+            if args.no_self and a == b:
+                continue
             for s in range(args.pairs):
                 if a == b:
-                    tasks.append((a, b, 1000 + s, False))
-                    tasks.append((a, b, 1000 + s, True))
+                    tasks.append((a, b, args.seed0 + s, False))
+                    tasks.append((a, b, args.seed0 + s, True))
                 else:
-                    tasks.append((a, b, 1000 + s, False))
+                    tasks.append((a, b, args.seed0 + s, False))
     t0 = time.time()
     with Pool(procs) as pool:
         rows = pool.map(one_pair, tasks, chunksize=4)
     el = time.time() - t0
     os.makedirs(args.out, exist_ok=True)
     table = summarize(rows)
-    meta = {"pairs_per_combo": args.pairs, "seeds": "1000..%d" % (999 + args.pairs), "procs": procs,
+    meta = {"pairs_per_combo": args.pairs, "seeds": "%d..%d" % (args.seed0, args.seed0 + args.pairs - 1), "procs": procs,
             "elapsed_sec": round(el, 1), "python": sys.version.split()[0]}
     with open(os.path.join(args.out, "summary.json"), "w", encoding="utf-8") as f:
         json.dump({"meta": meta, "table": table}, f, ensure_ascii=False, indent=1)

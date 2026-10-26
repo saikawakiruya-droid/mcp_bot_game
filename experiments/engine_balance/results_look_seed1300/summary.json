@@ -1,0 +1,25 @@
+{
+ "meta": {
+  "pairs_per_combo": 300,
+  "seeds": "1300..1599",
+  "procs": 2,
+  "elapsed_sec": 67.6,
+  "python": "3.14.6"
+ },
+ "table": {
+  "look vs look20": {
+   "pairs": 300,
+   "game_A_win_%": 46.3,
+   "game_draw_%": 2.2,
+   "game_B_win_%": 51.5,
+   "game_total_tie_%": 2.8,
+   "red_win_%_of_decided": 48.4,
+   "pair_A_win_%": 37.7,
+   "pair_draw_%": 11.0,
+   "pair_B_win_%": 51.3,
+   "pair_margin_zero_%": 11.0,
+   "pair_margin_A_mean": -4.9,
+   "last_lead_change_mean": 4.61
+  }
+ }
+}
