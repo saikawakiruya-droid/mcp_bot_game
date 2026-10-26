@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prism Garden 観戦</title>
+<style>
+:root{
+  --bg:#0B1020; --panel:#121831; --panel2:#182042; --line:rgba(255,255,255,.07);
+  --ink:#E9ECF8; --sub:#9AA3C7; --dim:#5D6690;
+  --red:#FF4D6D; --blue:#3DD6F5; --white:#F4F6FF; --crystal:#A98BFF; --lock:#FFC857;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI","Yu Gothic UI","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+.app{display:grid;grid-template-rows:92px 1fr;height:100vh;
+  background:radial-gradient(ellipse at 40% 55%,#16204a 0%,#0B1020 60%)}
+/* ---- 上部: 両陣営 ---- */
+.top{display:grid;grid-template-columns:minmax(0,1fr) 360px minmax(0,1fr);align-items:center;padding:0 28px;border-bottom:1px solid var(--line)}
+.pl{display:flex;align-items:center;gap:14px}
+.pl.b{justify-content:flex-end;text-align:right}
+.badge{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:20px;font-weight:700;color:#0B1020}
+.r .badge{background:var(--red)} .b .badge{background:var(--blue);border-radius:50%}
+.nm{font-size:20px;font-weight:700;letter-spacing:.04em}
+.meta{font-size:12px;color:var(--sub)}
+.sc{font-size:44px;font-weight:800;line-height:1}
+.r .sc{color:var(--red)} .b .sc{color:var(--blue)}
+.gain{font-size:13px;color:var(--sub)} .gain b{color:var(--ink)}
+.mid{text-align:center}
+.title{font-size:11px;letter-spacing:.32em;color:var(--sub)}
+.round{font-size:22px;font-weight:700;margin:2px 0 6px}
+.round small{font-size:13px;color:var(--sub);font-weight:500}
+.tug{position:relative;height:12px;border-radius:6px;overflow:hidden;background:#222a4f;display:flex}
+.tug .tr{background:var(--red)}
+.tug .tb{background:repeating-linear-gradient(45deg,var(--blue) 0 5px,#2aa7c2 5px 8px)}
+.tug::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.8}
+.lead{font-size:12px;color:var(--sub);margin-top:4px}
+/* ---- 本体 ---- */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+.main>*,.top>*,.pl>*{min-width:0}
+.stage{display:grid;place-items:center;min-height:0;padding:8px}
+.stage svg{height:100%;max-height:620px;width:auto;max-width:100%}
+.side{border-left:1px solid var(--line);padding:14px 18px;display:flex;flex-direction:column;gap:12px;min-height:0;background:rgba(10,14,32,.55)}
+.h{font-size:11px;letter-spacing:.2em;color:var(--sub);margin-bottom:6px}
+.mv{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:7px 10px;border-radius:8px;background:var(--panel);margin-bottom:6px;font-size:14px}
+.mv .k{width:20px;height:20px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#0B1020;border-radius:5px}
+.mv.r .k{background:var(--red)} .mv.b .k{background:var(--blue);border-radius:50%}
+.mv .p{font-weight:800}
+.mv.r .p{color:var(--red)} .mv.b .p{color:var(--blue)}
+.mono{font-family:Consolas,"Cascadia Mono",monospace}
+.note{font-size:12px;color:var(--sub)}
+.note .lk{color:var(--lock);font-weight:700}
+.cm{padding:9px 12px;border-radius:10px;font-size:13.5px;line-height:1.5;background:var(--panel2);position:relative;margin-bottom:8px}
+.cm.r{border-left:4px solid var(--red)} .cm.b{border-left:4px dashed var(--blue)}
+.cm .who{font-size:11px;color:var(--sub);display:block;margin-bottom:2px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;font-size:11.5px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend svg{flex:none}
+.chart svg{width:100%;height:74px}
+/* ---- スマホ幅 ---- */
+@media (max-width:640px){
+  body{overflow:auto}
+  .app{height:auto;grid-template-rows:auto auto}
+  .top{grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr);padding:10px 10px;gap:4px}
+  .badge{width:26px;height:26px;font-size:13px;border-radius:7px}
+  .pl{gap:6px} .nm{font-size:11.5px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis} .meta{display:none} .sc{font-size:28px} .gain{font-size:10.5px}
+  .pl.r{display:grid;grid-template-columns:26px 1fr;grid-template-rows:auto auto} .pl.r>div:nth-child(3){grid-column:1/3}
+  .pl.b{display:grid;grid-template-columns:1fr 26px;justify-items:end} .pl.b>div:nth-child(1){grid-column:1/3;grid-row:2} .pl.b>div:nth-child(2){grid-row:1;grid-column:1} .pl.b>.badge{grid-row:1;grid-column:2}
+  .mid{width:auto}
+  .mid{width:118px} .title{font-size:9px;letter-spacing:.2em} .round{font-size:15px;margin:0 0 4px} .round small{font-size:11px} .lead{font-size:10.5px}
+  .main{grid-template-columns:minmax(0,1fr)}
+  .stage{padding:4px 0}
+  .stage svg{width:100%;height:auto}
+  .side{border-left:0;border-top:1px solid var(--line);padding:10px 14px;gap:8px}
+  .mv{font-size:13px;padding:6px 8px;margin-bottom:5px}
+  .cm{font-size:12.5px;padding:7px 10px;margin-bottom:6px}
+  .chart,.legend-wrap{display:none}
+}
+/* 光が伸びる動き */
+.beam{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:grow .9s ease-out forwards}
+.beam.dash{stroke-dasharray:none;animation:none}
+.bmask{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:grow .9s ease-out forwards}
+@keyframes grow{to{stroke-dashoffset:0}}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="pl r">
+      <div class="badge">▲</div>
+      <div><div class="nm">KESTREL</div><div class="meta">赤・左から撃つ / agent-α</div></div>
+      <div><div class="sc" id="sr">0</div><div class="gain">今回 <b id="gr"></b></div></div>
+    </div>
+    <div class="mid">
+      <div class="title">PRISM GARDEN</div>
+      <div class="round">ラウンド <span id="rd"></span> <small>/ 15</small></div>
+      <div class="tug"><div class="tr" id="tr"></div><div class="tb" id="tb"></div></div>
+      <div class="lead" id="lead"></div>
+    </div>
+    <div class="pl b">
+      <div><div class="sc" id="sb">0</div><div class="gain">今回 <b id="gb"></b></div></div>
+      <div><div class="nm">WREN</div><div class="meta">青・右から撃つ / agent-β</div></div>
+      <div class="badge">●</div>
+    </div>
+  </header>
+  <div class="main">
+    <div class="stage"><svg id="board" viewBox="0 0 680 606" role="img" aria-label="盤面"></svg></div>
+    <aside class="side">
+      <section>
+        <div class="h">直前の手</div>
+        <div id="moves"></div>
+        <div class="note" id="locknote"></div>
+      </section>
+      <section>
+        <div class="h">LLM の一言</div>
+        <div class="cm r"><span class="who">▲ KESTREL</span>G2 を「/」に戻して、2段目の光を上の列へ逃がした。D1 を返されたのは読み通り。上の列はこれで赤。</div>
+        <div class="cm b"><span class="who">● WREN</span>D1 で赤の上段を切るつもりが、G2 と同時で裏目に出た。G2・D1 は次は動かせない。5段目で取り返す。</div>
+      </section>
+      <section class="chart">
+        <div class="h">ラウンドごとの得点</div>
+        <svg id="chart" viewBox="0 0 300 74" preserveAspectRatio="none"></svg>
+      </section>
+      <section class="legend-wrap">
+        <div class="legend" id="legend"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+<script>
+const DATA = {"seed":13,"round":7,"maxRounds":15,"init":[".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".","\\",".",".",".",".",".",".",".","#","#",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".","#",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".",".","#",".",".",".",".",".",".","\\"],"board":[".",".",".","/","/",".","\\",".",".",".",".",".","/",".",".","/",".",".","\\",".",".",".",".",".",".",".","#","#",".",".",".",".",".",".",".",".",".",".",".","/",".",".","/",".",".",".",".","#",".",".",".",".",".",".",".",".",".",".",".",".","\\",".",".",".",".",".","/",".",".","/",".",".",".","#",".",".",".",".",".",".","\\"],"light":[".",".",".","R","R","R","R",".",".","R","R","R","R","R","R","W","W","W",".",".",".","R","R",".","W",".",".",".",".",".","R","R",".","W",".",".","R","R","R","W","W","W","W","B","B",".",".",".","W","R",".","B",".",".",".",".",".","W","R",".","B","B","B","W","W","W","W","R",".","B","B","B",".",".",".",".","R",".","B",".","."],"beams":[{"side":"red","row":1,"pts":[[-0.9,1],[3,1],[3,0],[4,0],[4,-0.5]],"end":"out"},{"side":"red","row":4,"pts":[[-0.9,4],[3,4],[3,1],[6,1],[6,0],[4,0],[4,8.5]],"end":"out"},{"side":"red","row":7,"pts":[[-0.9,7],[3,7],[3,4],[6,4],[6,1],[8.5,1]],"end":"out"},{"side":"blue","row":1,"pts":[[8.9,1],[6,1],[6,4],[3,4],[3,7],[-0.5,7]],"end":"out"},{"side":"blue","row":4,"pts":[[8.9,4],[6,4],[6,6],[8.5,6]],"end":"out"},{"side":"blue","row":7,"pts":[[8.9,7],[6,7],[6,8.5]],"end":"out"}],"locked":["G2","D1"],"hist":[{"round":1,"red":{"action":"place","cell":"G8","mirror":"slash"},"blue":{"action":"place","cell":"D8","mirror":"backslash"},"gain":{"red":5,"blue":4},"total":{"red":5,"blue":4},"crystal":null},{"round":2,"red":{"action":"place","cell":"G2","mirror":"backslash"},"blue":{"action":"place","cell":"G5","mirror":"slash"},"gain":{"red":16,"blue":18},"total":{"red":21,"blue":22},"crystal":null},{"round":3,"red":{"action":"place","cell":"D5","mirror":"backslash"},"blue":{"action":"place","cell":"G1","mirror":"backslash"},"gain":{"red":16,"blue":11},"total":{"red":37,"blue":33},"crystal":null},{"round":4,"red":{"action":"place","cell":"G7","mirror":"backslash"},"blue":{"action":"place","cell":"D2","mirror":"slash"},"gain":{"red":22,"blue":18},"total":{"red":59,"blue":51},"crystal":null},{"round":5,"red":{"action":"place","cell":"D1","mirror":"backslash"},"blue":{"action":"flip","cell":"D8"},"gain":{"red":17,"blue":17},"total":{"red":76,"blue":68},"crystal":null},{"round":6,"red":{"action":"flip","cell":"D5"},"blue":{"action":"place","cell":"E1","mirror":"slash"},"gain":{"red":24,"blue":21},"total":{"red":100,"blue":89},"crystal":null},{"round":7,"red":{"action":"flip","cell":"G2"},"blue":{"action":"flip","cell":"D1"},"gain":{"red":21,"blue":10},"total":{"red":121,"blue":99},"crystal":null}],"prevBoard":[".",".",".","\\","/",".","\\",".",".",".",".",".","/",".",".","\\",".",".","\\",".",".",".",".",".",".",".","#","#",".",".",".",".",".",".",".",".",".",".",".","/",".",".","/",".",".",".",".","#",".",".",".",".",".",".",".",".",".",".",".",".","\\",".",".",".",".",".","/",".",".","/",".",".",".","#",".",".",".",".",".",".","\\"],"prevLight":["R","R","R","R","B","B","B",".",".","R","R","R","R","W","R","W","B","B",".",".",".","R","B",".","R",".",".",".",".",".","R","B",".","R",".",".","R","R","R","R","W","R","W","B","B",".",".",".","R","B",".","B",".",".",".",".",".","R","B",".","B","B","B","R","R","R","R","B",".","B","B","B",".",".",".",".","B",".","B",".","."]};
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const C=60, OX=70, OY=46, N=9; const K=innerWidth<640?1.7:1; // スマホ幅では盤の中の文字を大きく
+const px=x=>OX+(x+.5)*C, py=y=>OY+(y+.5)*C;
+const svg=document.getElementById('board');
+const defs=el('defs',{},svg);
+defs.innerHTML=`
+ <pattern id="fr" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+   <rect width="9" height="9" fill="rgba(255,77,109,.13)"/><rect width="3" height="9" fill="rgba(255,77,109,.30)"/></pattern>
+ <pattern id="fb" width="10" height="10" patternUnits="userSpaceOnUse">
+   <rect width="10" height="10" fill="rgba(61,214,245,.12)"/><circle cx="5" cy="5" r="1.8" fill="rgba(61,214,245,.55)"/></pattern>
+ <linearGradient id="mir" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#9aa6c8"/><stop offset="1" stop-color="#e8ecff"/></linearGradient>
+ <radialGradient id="cry" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#E4D9FF"/><stop offset=".45" stop-color="#A98BFF"/><stop offset="1" stop-color="#5531c9"/></radialGradient>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>`;
+// 列・行の見出し
+for(let x=0;x<N;x++) el('text',{x:px(x),y:OY-14,'text-anchor':'middle','font-size':14*K,fill:'#5D6690'},svg).textContent='ABCDEFGHI'[x];
+for(let y=0;y<N;y++){ el('text',{x:OX+N*C+56,y:py(y)+5,'text-anchor':'middle','font-size':13*K,fill:'#4a5380'},svg).textContent=y+1; }
+// 床
+const floor=el('g',{},svg);
+DATA.light.forEach((c,i)=>{const x=i%N,y=Math.floor(i/N);
+  el('rect',{x:OX+x*C,y:OY+y*C,width:C,height:C,fill:c==='R'?'url(#fr)':c==='B'?'url(#fb)':c==='W'?'rgba(255,255,255,.10)':'rgba(255,255,255,.015)'},floor);});
+// 格子
+for(let k=0;k<=N;k++){ el('line',{x1:OX+k*C,y1:OY,x2:OX+k*C,y2:OY+N*C,stroke:'rgba(255,255,255,.07)'},svg); el('line',{x1:OX,y1:OY+k*C,x2:OX+N*C,y2:OY+k*C,stroke:'rgba(255,255,255,.07)'},svg); }
+el('rect',{x:OX,y:OY,width:N*C,height:N*C,fill:'none',stroke:'rgba(255,255,255,.18)','stroke-width':1.5,rx:4},svg);
+// 保護マス(レンズ)
+[1,4,7].forEach(y=>{ [[0,'#FF4D6D'],[1,'#FF4D6D'],[7,'#3DD6F5'],[8,'#3DD6F5']].forEach(([x,col])=>{
+  el('rect',{x:OX+x*C+4,y:OY+y*C+4,width:C-8,height:C-8,rx:8,fill:'none',stroke:col,'stroke-opacity':.22,'stroke-dasharray':'2 4'},svg);});});
+// 発射口
+[1,4,7].forEach(y=>{
+  el('path',{d:`M${OX-36} ${py(y)-13} L${OX-12} ${py(y)} L${OX-36} ${py(y)+13} Z`,fill:'#FF4D6D'},svg);
+  el('circle',{cx:OX+N*C+22,cy:py(y),r:12,fill:'#3DD6F5'},svg);
+});
+// 光
+const beams=el('g',{style:'mix-blend-mode:screen'},svg);
+DATA.beams.forEach((b,k)=>{
+  const d='M'+b.pts.map(p=>px(p[0])+' '+py(p[1])).join(' L');
+  const red=b.side==='red', col=red?'#FF4D6D':'#3DD6F5';
+  let len=0; for(let i=1;i<b.pts.length;i++) len+=Math.hypot(b.pts[i][0]-b.pts[i-1][0],b.pts[i][1]-b.pts[i-1][1])*C;
+  const g=el('g',{},beams);
+  el('path',{d,fill:'none',stroke:col,'stroke-width':14,'stroke-opacity':.35,filter:'url(#glow)','stroke-linejoin':'round',class:'bmask',style:`--len:${len}`},g);
+  if(red){ el('path',{d,fill:'none',stroke:col,'stroke-width':4.5,'stroke-linejoin':'round','stroke-linecap':'round',class:'beam',style:`--len:${len}`},g); }
+  else { // 青は細かい点線。伸びる動きはマスクで出す
+    const m=el('mask',{id:'m'+k,maskUnits:'userSpaceOnUse'},defs);
+    el('path',{d,fill:'none',stroke:'#fff','stroke-width':12,class:'bmask',style:`--len:${len}`},m);
+    el('path',{d,fill:'none',stroke:col,'stroke-width':4.5,'stroke-dasharray':'9 6','stroke-linejoin':'round',mask:`url(#m${k})`},g);
+  }
+});
+// 鏡と水晶
+DATA.board.forEach((c,i)=>{const x=i%N,y=Math.floor(i/N),cx=px(x),cy=py(y),h=C*.36;
+  if(c==='/'||c==='\\'){ const s=c==='/'?1:-1;
+    el('line',{x1:cx-h,y1:cy+s*h,x2:cx+h,y2:cy-s*h,stroke:'#0B1020','stroke-width':10,'stroke-linecap':'round'},svg);
+    el('line',{x1:cx-h,y1:cy+s*h,x2:cx+h,y2:cy-s*h,stroke:'url(#mir)','stroke-width':6,'stroke-linecap':'round'},svg); }
+  if(c==='#'){ const r=C*.33, pts=[...Array(6)].map((_,k)=>{const a=Math.PI/3*k+Math.PI/6;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];});
+    el('polygon',{points:pts.map(p=>p.join(',')).join(' '),fill:'url(#cry)',stroke:'#E4D9FF','stroke-width':1.2},svg);
+    el('path',{d:`M${cx} ${cy-r} L${cx} ${cy+r} M${pts[0]} L${pts[3]} M${pts[2]} L${pts[5]}`.replace(/,/g,' '),stroke:'rgba(255,255,255,.35)','stroke-width':1},svg); }
+});
+// 直前の手とロック
+const nameToIdx=n=>('ABCDEFGHI'.indexOf(n[0]))+(+n.slice(1)-1)*N;
+const last=DATA.hist[DATA.hist.length-1];
+[['red',last.red,'#FF4D6D','none'],['blue',last.blue,'#3DD6F5','5 4']].forEach(([side,m,col,dash])=>{
+  if(m.action==='pass') return; const i=nameToIdx(m.cell),x=i%N,y=Math.floor(i/N);
+  el('rect',{x:OX+x*C+2,y:OY+y*C+2,width:C-4,height:C-4,rx:9,fill:'none',stroke:col,'stroke-width':3,'stroke-dasharray':dash},svg);
+});
+DATA.locked.forEach(n=>{const i=nameToIdx(n),x=i%N,y=Math.floor(i/N),lx=OX+x*C+C-15,ly=OY+y*C+6;
+  const g=el('g',{},svg);
+  el('rect',{x:lx-3,y:ly-2,width:16,height:16,rx:4,fill:'#0B1020',stroke:'#FFC857','stroke-width':1.2},g);
+  el('path',{d:`M${lx+1.5} ${ly+6} v-2.5 a3.5 3.5 0 0 1 7 0 v2.5`,fill:'none',stroke:'#FFC857','stroke-width':1.6},g);
+  el('rect',{x:lx,y:ly+6,width:10,height:6.5,rx:1.2,fill:'#FFC857'},g);
+});
+// 吹き出しラベル(何が起きたか)
+function tag(n,text,col,dx,dy){const i=nameToIdx(n),x=i%N,y=Math.floor(i/N);const tx=px(x)+dx,ty=py(y)+dy;
+  const g=el('g',{},svg); const w=(text.length*13+18)*K;
+  el('rect',{x:tx-w/2,y:ty-13*K,width:w,height:24*K,rx:12*K,fill:'#0B1020',stroke:col,'stroke-width':1.5},g);
+  el('text',{x:tx,y:ty+4*K,'text-anchor':'middle','font-size':12.5*K,fill:'#E9ECF8','font-weight':600},g).textContent=text;}
+const ar={'pass':'パス'}; const desc=m=>m.action==='flip'?`${m.cell} 裏返し`:m.action==='place'?`${m.cell} に ${m.mirror==='slash'?'/':'\\'}`:'パス';
+tag(last.red.cell,'▲ '+desc(last.red),'#FF4D6D',0,44);
+tag(last.blue.cell,'● '+desc(last.blue),'#3DD6F5',0,44);
+
+// 上部の数値
+const T=last.total; document.getElementById('sr').textContent=T.red; document.getElementById('sb').textContent=T.blue;
+document.getElementById('gr').textContent='+'+last.gain.red; document.getElementById('gb').textContent='+'+last.gain.blue;
+document.getElementById('rd').textContent=DATA.round;
+const pr=T.red/(T.red+T.blue)*100; document.getElementById('tr').style.width=pr+'%'; document.getElementById('tb').style.width=(100-pr)+'%';
+const d=T.red-T.blue; document.getElementById('lead').textContent=d===0?'同点':(d>0?`▲ 赤が ${d} 点リード`:`● 青が ${-d} 点リード`);
+// 直前の手
+const prev=DATA.prevBoard; const sym=c=>c==='/'?'/':c==='\\'?'\\':c;
+const mdesc=(m)=>{ if(m.action==='flip'){const i=nameToIdx(m.cell);return `<span class="mono">${m.cell}</span> の鏡を裏返す <span class="mono">${sym(prev[i])}→${sym(DATA.board[i])}</span>`;}
+  if(m.action==='place') return `<span class="mono">${m.cell}</span> に鏡 <span class="mono">${m.mirror==='slash'?'/':'\\'}</span> を置く`; return 'パス';};
+document.getElementById('moves').innerHTML=
+ `<div class="mv r"><span class="k">▲</span><span>${mdesc(last.red)}</span><span class="p">+${last.gain.red}</span></div>`+
+ `<div class="mv b"><span class="k">●</span><span>${mdesc(last.blue)}</span><span class="p">+${last.gain.blue}</span></div>`;
+const nW=DATA.light.filter(c=>c==='W').length;
+document.getElementById('locknote').innerHTML=`赤だけ ${last.gain.red} マス・青だけ ${last.gain.blue} マス・両方(無得点)${nW} マス。<span class="lk">ロック</span>: ${DATA.locked.join('・')}(次のラウンドは裏返せない)`;
+// 得点の推移
+const ch=document.getElementById('chart'); const H=DATA.hist; const mx=Math.max(...H.map(h=>Math.max(h.gain.red,h.gain.blue)),30);
+const X=r=>8+(r-1)*(284/14), Y=v=>68-v/mx*60;
+for(let r=1;r<=15;r++) el('line',{x1:X(r),y1:6,x2:X(r),y2:68,stroke:'rgba(255,255,255,.05)'},ch);
+[['red','#FF4D6D','none'],['blue','#3DD6F5','4 3']].forEach(([s,col,da])=>{
+  el('polyline',{points:H.map(h=>X(h.round)+','+Y(h.gain[s])).join(' '),fill:'none',stroke:col,'stroke-width':2,'stroke-dasharray':da,'vector-effect':'non-scaling-stroke'},ch);});
+// 凡例
+const lg=[
+ ['<svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="#FF4D6D" stroke-width="3"/></svg>','赤の光(実線)'],
+ ['<svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="#3DD6F5" stroke-width="3" stroke-dasharray="5 3"/></svg>','青の光(点線)'],
+ ['<svg width="16" height="16"><rect width="16" height="16" fill="url(#fr)"/><rect width="16" height="16" fill="rgba(255,77,109,.25)"/><path d="M0 16L16 0M-4 8L8 -4M8 20L20 8" stroke="rgba(255,77,109,.7)" stroke-width="2"/></svg>','赤だけ=赤の得点(斜線)'],
+ ['<svg width="16" height="16"><rect width="16" height="16" fill="rgba(61,214,245,.2)"/><circle cx="4" cy="4" r="1.6" fill="#3DD6F5"/><circle cx="12" cy="12" r="1.6" fill="#3DD6F5"/><circle cx="12" cy="4" r="1.6" fill="#3DD6F5"/><circle cx="4" cy="12" r="1.6" fill="#3DD6F5"/></svg>','青だけ=青の得点(点)'],
+ ['<svg width="16" height="16"><rect width="16" height="16" fill="rgba(255,255,255,.32)"/></svg>','両方=無得点(白)'],
+ ['<svg width="16" height="16"><polygon points="8,1 14,4.5 14,11.5 8,15 2,11.5 2,4.5" fill="#A98BFF"/></svg>','水晶(光を止める)'],
+];
+document.getElementById('legend').innerHTML=lg.map(([i,t])=>`<span>${i}${t}</span>`).join('');
+</script>
+</body>
+</html>

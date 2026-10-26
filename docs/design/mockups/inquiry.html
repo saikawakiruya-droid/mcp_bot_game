@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Oracle 観戦</title>
+<style>
+:root{
+  --bg:#F4F1EA; --paper:#FFFDF8; --panel:#FFFFFF; --line:#E2DCCD; --ink:#1F1B16; --sub:#6B6357; --dim:#A49C8D;
+  --a:#D9480F; --b:#6741D9;
+  --cr:#E03131; --cb:#1971C2; --cg:#2F9E44; --cy:#E8A900;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI","Yu Gothic UI","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+.app{display:grid;grid-template-rows:92px 1fr;height:100vh}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 400px minmax(0,1fr);align-items:center;padding:0 28px;border-bottom:1px solid var(--line);background:var(--paper)}
+.main>*,.top>*,.pl>*{min-width:0}
+.pl{display:flex;align-items:center;gap:14px}
+.pl.b{justify-content:flex-end;text-align:right}
+.badge{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:19px;font-weight:800;color:#fff}
+.pl.a .badge{background:var(--a)} .pl.b .badge{background:var(--b);border-radius:50%}
+.nm{font-size:20px;font-weight:700;letter-spacing:.04em}
+.meta{font-size:12px;color:var(--sub)}
+.st{font-size:12.5px;color:var(--sub);line-height:1.45}
+.st b{font-size:22px;color:var(--ink)}
+.pl.a .st b.k{color:var(--a)} .pl.b .st b.k{color:var(--b)}
+.rest{display:inline-block;padding:1px 7px;border-radius:9px;background:#EDE7F8;color:var(--b);font-weight:700;font-size:11.5px;margin-left:4px}
+.turn{display:inline-block;padding:1px 7px;border-radius:9px;background:#FBE6DC;color:var(--a);font-weight:700;font-size:11.5px;margin-right:4px}
+.mid{text-align:center}
+.title{font-size:11px;letter-spacing:.3em;color:var(--sub)}
+.round{font-size:21px;font-weight:700;margin:1px 0 4px}
+.round small{font-size:13px;color:var(--sub);font-weight:500}
+.race{display:grid;grid-template-columns:18px 1fr;gap:3px 6px;align-items:center;font-size:10.5px;color:var(--sub)}
+.lane{position:relative;height:10px;border-radius:5px;background:#ECE6D8}
+.lane .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.lane.a .fill{background:var(--a)} .lane.b .fill{background:repeating-linear-gradient(45deg,var(--b) 0 5px,#9b85ea 5px 8px)}
+.lane .goal{position:absolute;right:-1px;top:-3px;bottom:-3px;width:3px;background:var(--ink);border-radius:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+.stage{display:grid;place-items:center;min-height:0;padding:8px 10px}
+.stage svg{height:100%;max-height:620px;width:auto;max-width:100%}
+.side{border-left:1px solid var(--line);padding:12px 18px;display:flex;flex-direction:column;gap:10px;min-height:0;background:var(--paper)}
+.h{font-size:11px;letter-spacing:.2em;color:var(--sub);margin-bottom:5px}
+.ev{border-radius:10px;padding:9px 12px;background:#F6F1FF;border:1.5px dashed var(--b)}
+.ev .t{font-size:13px;font-weight:700;color:var(--b)}
+.ev .g{font-size:14px;margin:3px 0;font-weight:600}
+.ev .x{font-size:12.5px;color:var(--sub);margin-top:4px;line-height:1.5}
+.ev .x b{color:var(--ink)}
+.mv{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:center;padding:6px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);margin-top:6px;font-size:13px}
+.mv .k{width:20px;height:20px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;border-radius:5px}
+.mv.a .k{background:var(--a)} .mv.b .k{background:var(--b);border-radius:50%}
+.cm{padding:8px 12px;border-radius:10px;font-size:13.5px;line-height:1.5;background:var(--panel);border:1px solid var(--line);margin-bottom:7px}
+.cm.a{border-left:4px solid var(--a)} .cm.b{border-left:4px dashed var(--b)}
+.cm .who{font-size:11px;color:var(--sub);display:block;margin-bottom:1px}
+.ans{font-size:12px;color:var(--sub);background:#F0ECE2;border-radius:8px;padding:6px 10px}
+.ans b{color:var(--ink)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:11.5px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:6px}
+.mv.older{display:none}
+.chart svg{width:100%;height:62px}
+@media (max-width:640px){
+  body{overflow:auto}
+  .app{height:auto;grid-template-rows:auto auto}
+  .top{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;padding:10px 12px;gap:8px 8px}
+  .mid{grid-column:1/3;grid-row:2}
+  .badge{width:26px;height:26px;font-size:13px;border-radius:7px}
+  .pl{gap:7px} .nm{font-size:12.5px;letter-spacing:0} .meta{display:none} .st{font-size:11px} .st b{font-size:17px}
+  .title{display:none} .round{font-size:14px;margin:0 0 3px}
+  .main{grid-template-columns:minmax(0,1fr)}
+  .stage{padding:4px 2px} .stage svg{width:100%;height:auto}
+  .side{border-left:0;border-top:1px solid var(--line);padding:10px 14px;gap:8px}
+  .cm{font-size:12.5px;padding:7px 10px;margin-bottom:6px}
+  .chart,.legend-wrap,.ans,.mv.older{display:none}
+}
+.pop{animation:pop 1.2s ease-out both} @keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="pl a">
+      <div class="badge">A</div>
+      <div><div class="nm">KESTREL</div><div class="meta">agent-α</div></div>
+      <div class="st" id="sa"></div>
+    </div>
+    <div class="mid">
+      <div class="title">OPEN ORACLE ・ 公開審問</div>
+      <div class="round">手 <span id="mvno"></span> <small>/ 上限 40</small></div>
+      <div class="race" id="race"></div>
+    </div>
+    <div class="pl b">
+      <div class="st" id="sb"></div>
+      <div><div class="nm">WREN</div><div class="meta">agent-β</div></div>
+      <div class="badge">B</div>
+    </div>
+  </header>
+  <div class="main">
+    <div class="stage"><svg id="board" viewBox="0 0 560 600" role="img" aria-label="108枚のカード"></svg></div>
+    <aside class="side">
+      <section>
+        <div class="h">直前の手</div>
+        <div class="ev" id="ev"></div>
+        <div id="older"></div>
+      </section>
+      <section>
+        <div class="h">LLM の一言</div>
+        <div class="cm b"><span class="who">● B WREN</span>4つまで絞れたので勝負に出た。黄色の小さい数だけ読み違えた。1-黄-丸 が「合う」なら、「黄でない」は要らない。</div>
+        <div class="cm a"><span class="who">■ A KESTREL</span>反例をただでもらった。候補は 6。B は1回休みなので、もう1問聞いてから当てに行く。</div>
+      </section>
+      <section class="chart">
+        <div class="h">公開情報だけで残る候補(対数)</div>
+        <svg id="chart" viewBox="0 0 320 62" preserveAspectRatio="none"></svg>
+      </section>
+      <section class="ans"><b>観戦者だけ</b>(切り替え可): 正解の規則 = <span id="secret"></span></section>
+      <section class="legend-wrap"><div class="legend" id="legend"></div></section>
+    </aside>
+  </div>
+</div>
+<script>
+const DATA = {"seed":3,"cards":["1-red-circle","1-red-triangle","1-red-square","1-blue-circle","1-blue-triangle","1-blue-square","1-green-circle","1-green-triangle","1-green-square","1-yellow-circle","1-yellow-triangle","1-yellow-square","2-red-circle","2-red-triangle","2-red-square","2-blue-circle","2-blue-triangle","2-blue-square","2-green-circle","2-green-triangle","2-green-square","2-yellow-circle","2-yellow-triangle","2-yellow-square","3-red-circle","3-red-triangle","3-red-square","3-blue-circle","3-blue-triangle","3-blue-square","3-green-circle","3-green-triangle","3-green-square","3-yellow-circle","3-yellow-triangle","3-yellow-square","4-red-circle","4-red-triangle","4-red-square","4-blue-circle","4-blue-triangle","4-blue-square","4-green-circle","4-green-triangle","4-green-square","4-yellow-circle","4-yellow-triangle","4-yellow-square","5-red-circle","5-red-triangle","5-red-square","5-blue-circle","5-blue-triangle","5-blue-square","5-green-circle","5-green-triangle","5-green-square","5-yellow-circle","5-yellow-triangle","5-yellow-square","6-red-circle","6-red-triangle","6-red-square","6-blue-circle","6-blue-triangle","6-blue-square","6-green-circle","6-green-triangle","6-green-square","6-yellow-circle","6-yellow-triangle","6-yellow-square","7-red-circle","7-red-triangle","7-red-square","7-blue-circle","7-blue-triangle","7-blue-square","7-green-circle","7-green-triangle","7-green-square","7-yellow-circle","7-yellow-triangle","7-yellow-square","8-red-circle","8-red-triangle","8-red-square","8-blue-circle","8-blue-triangle","8-blue-square","8-green-circle","8-green-triangle","8-green-square","8-yellow-circle","8-yellow-triangle","8-yellow-square","9-red-circle","9-red-triangle","9-red-square","9-blue-circle","9-blue-triangle","9-blue-square","9-green-circle","9-green-triangle","9-green-square","9-yellow-circle","9-yellow-triangle","9-yellow-square"],"secret":{"j":"(7以上 かつ 黄でない) または 3以上でない","t":[16777215,0,535953152,511]},"priv":{"A":[1,50],"B":[4,67]},"pub":[{"card":73,"ans":1,"by":"A","kind":"query"},{"card":36,"ans":0,"by":"B","kind":"query"},{"card":75,"ans":1,"by":"A","kind":"query"},{"card":17,"ans":1,"by":"B","kind":"query"},{"card":52,"ans":0,"by":"A","kind":"query"},{"card":32,"ans":0,"by":"B","kind":"query"},{"card":95,"ans":0,"by":"A","kind":"query"},{"card":7,"ans":1,"by":"B","kind":"query"},{"card":102,"ans":1,"by":"A","kind":"query"},{"card":9,"ans":1,"by":"B","kind":"counter"}],"guesses":[{"who":"B","j":"(3以上でない または 7以上) かつ 黄でない","t":[2093567,0,535953152,511],"counter":9}],"log":[{"mv":1,"who":"A","kind":"query","card":73,"ans":1,"cands":4295},{"mv":2,"who":"B","kind":"query","card":36,"ans":0,"cands":1706},{"mv":3,"who":"A","kind":"query","card":75,"ans":1,"cands":1092},{"mv":4,"who":"B","kind":"query","card":17,"ans":1,"cands":620},{"mv":5,"who":"A","kind":"query","card":52,"ans":0,"cands":168},{"mv":6,"who":"B","kind":"query","card":32,"ans":0,"cands":70},{"mv":7,"who":"A","kind":"query","card":95,"ans":0,"cands":42},{"mv":8,"who":"B","kind":"query","card":7,"ans":1,"cands":17},{"mv":9,"who":"A","kind":"query","card":102,"ans":1,"cands":17},{"mv":10,"who":"B","kind":"guess","j":"(3以上でない または 7以上) かつ 黄でない","ok":false,"counter":9,"cands":4}],"qleft":{"A":7,"B":8},"counts":{"public":6,"A":6,"B":3,"total":18818},"candHist":[18818,9409,4695,2839,1181,277,118,35,18,8,6],"nextTurn":"A"};
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const K=innerWidth<640?1.25:1;
+const COLORS=['red','blue','green','yellow'], SHAPES=['circle','triangle','square'];
+const CJ={red:'赤',blue:'青',green:'緑',yellow:'黄'}, SJ={circle:'丸',triangle:'三角',square:'四角'};
+const CC={red:'#E03131',blue:'#1971C2',green:'#2F9E44',yellow:'#E8A900'};
+const bit=(t,i)=>(t[i>>5]>>>(i&31))&1;
+const parse=n=>{const [num,c,s]=n.split('-');return {n:+num,c,s};};
+const jname=n=>{const x=parse(n);return `${x.n}-${CJ[x.c]}-${SJ[x.s]}`;};
+const idxOf=(n,c,s)=>(n-1)*12+COLORS.indexOf(c)*3+SHAPES.indexOf(s);
+const OX=78, OY=40, CW=52, CH=45;
+const svg=document.getElementById('board');
+const defs=el('defs',{},svg);
+defs.innerHTML=`<pattern id="gh" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="rgba(103,65,217,.10)"/><rect width="2.2" height="7" fill="rgba(103,65,217,.38)"/></pattern>`;
+// 見出し
+for(let n=1;n<=9;n++) el('text',{x:OX+(n-.5)*CW,y:OY-14,'text-anchor':'middle','font-size':15*K,'font-weight':700,fill:'#6B6357'},svg).textContent=n;
+COLORS.forEach((c,ci)=>SHAPES.forEach((s,si)=>{const row=ci*3+si, y=OY+(row+.5)*CH;
+  el('text',{x:OX-12,y:y+5,'text-anchor':'end','font-size':13*K,fill:'#6B6357'},svg).textContent=CJ[c]+(si===0?'・':'')+SJ[s].slice(0,si===0?1:2);
+  if(si===0&&ci>0) el('line',{x1:OX-70,y1:OY+row*CH,x2:OX+9*CW,y2:OY+row*CH,stroke:'#D6CFBE','stroke-width':1.2},svg);}));
+// 状態
+const pub=new Map(); DATA.pub.forEach(p=>pub.set(p.card,p));
+const secretOwner=new Map(); DATA.priv.A.forEach(i=>secretOwner.set(i,'A')); DATA.priv.B.forEach(i=>secretOwner.set(i,'B'));
+const guess=DATA.guesses[DATA.guesses.length-1];
+function shape(g,s,cx,cy,r,fill,stroke){
+  if(s==='circle') return el('circle',{cx,cy,r,fill,stroke,'stroke-width':1.5},g);
+  if(s==='triangle') return el('path',{d:`M${cx} ${cy-r*1.1} L${cx+r*1.05} ${cy+r*.75} L${cx-r*1.05} ${cy+r*.75} Z`,fill,stroke,'stroke-width':1.5,'stroke-linejoin':'round'},g);
+  return el('rect',{x:cx-r*.88,y:cy-r*.88,width:r*1.76,height:r*1.76,rx:2,fill,stroke,'stroke-width':1.5},g);
+}
+DATA.cards.forEach((name,i)=>{
+  const x=parse(name), row=COLORS.indexOf(x.c)*3+SHAPES.indexOf(x.s), col=x.n-1;
+  const X=OX+col*CW, Y=OY+row*CH, cx=X+CW/2, cy=Y+CH/2;
+  const p=pub.get(i); const g=el('g',{},svg);
+  const known=!!p;
+  el('rect',{x:X+3,y:Y+3,width:CW-6,height:CH-6,rx:7,fill:known?(p.ans?'#FFFFFF':'#E9E4D8'):'#F7F4EC',stroke:known?'#1F1B16':'#E2DCCD','stroke-width':known?1.6:1},g);
+  // 外れた推理が「合う」と言う範囲
+  if(guess && bit(guess.t,i)) el('rect',{x:X+3,y:Y+3,width:CW-6,height:CH-6,rx:7,fill:'url(#gh)'},g);
+  const col2=CC[x.c];
+  const op=known?1:.28;
+  const sh=shape(g,x.s,cx-7,cy,8.5,col2,x.c==='yellow'?'#8a6500':'none'); sh.setAttribute('opacity',known&&!p.ans?.45:op);
+  el('text',{x:cx+11,y:cy+5,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#1F1B16',opacity:known?(p.ans?1:.5):.35},g).textContent=x.n;
+  if(known){
+    // 答えの印: ○=合う、×=合わない(色ではなく形で)
+    const bx=X+CW-9, by=Y+10;
+    el('circle',{cx:bx,cy:by,r:8,fill:p.ans?'#1F1B16':'#FFFFFF',stroke:'#1F1B16','stroke-width':1.3},g);
+    if(p.ans) el('circle',{cx:bx,cy:by,r:4.2,fill:'none',stroke:'#fff','stroke-width':1.8},g);
+    else el('path',{d:`M${bx-3.5} ${by-3.5} L${bx+3.5} ${by+3.5} M${bx+3.5} ${by-3.5} L${bx-3.5} ${by+3.5}`,stroke:'#1F1B16','stroke-width':1.8},g);
+    // 誰が聞いたか
+    const who=p.by, wc=who==='A'?'#D9480F':'#6741D9';
+    if(who==='A') el('rect',{x:X+5,y:Y+5,width:13,height:13,rx:3,fill:wc},g); else el('circle',{cx:X+11.5,cy:Y+11.5,r:6.8,fill:wc},g);
+    el('text',{x:X+11.5,y:Y+15.6,'text-anchor':'middle','font-size':9.5,'font-weight':800,fill:'#fff'},g).textContent=who;
+  }
+  // 観戦者だけに見える秘密のカード
+  if(secretOwner.has(i)){ const o=secretOwner.get(i), oc=o==='A'?'#D9480F':'#6741D9';
+    el('rect',{x:X+1,y:Y+1,width:CW-2,height:CH-2,rx:9,fill:'none',stroke:oc,'stroke-width':2.4,'stroke-dasharray':o==='A'?'none':'5 3'},g);
+    el('text',{x:X+6,y:Y+CH-6,'font-size':9,'font-weight':800,fill:oc},g).textContent=o+'秘';
+    const ans=bit(DATA.secret.t,i); el('text',{x:X+CW-6,y:Y+CH-6,'text-anchor':'end','font-size':9,'font-weight':800,fill:oc},g).textContent=ans?'○':'×';
+  }
+});
+// 反例を強調
+if(guess){ const i=guess.counter, x=parse(DATA.cards[i]), row=COLORS.indexOf(x.c)*3+SHAPES.indexOf(x.s), X=OX+(x.n-1)*CW, Y=OY+row*CH;
+  el('rect',{x:X-3,y:Y-3,width:CW+6,height:CH+6,rx:11,fill:'none',stroke:'#6741D9','stroke-width':3.5,class:'pop',style:`transform-origin:${X+CW/2}px ${Y+CH/2}px`},svg);
+  const tx=X+CW+12, ty=Y+CH/2; const w=118*K;
+  el('path',{d:`M${X+CW+3} ${ty} L${tx} ${ty-7} L${tx} ${ty+7} Z`,fill:'#6741D9'},svg);
+  el('rect',{x:tx,y:ty-14*K,width:w,height:28*K,rx:8,fill:'#6741D9'},svg);
+  el('text',{x:tx+w/2,y:ty+5*K,'text-anchor':'middle','font-size':13*K,'font-weight':700,fill:'#fff'},svg).textContent='反例: 本当は「合う」';
+}
+// 上部
+const C=DATA.counts, last=DATA.log[DATA.log.length-1];
+document.getElementById('mvno').textContent=last.mv;
+const qa=DATA.qleft.A, qb=DATA.qleft.B;
+document.getElementById('sa').innerHTML=`<span class="turn">次の手番</span><br>候補 <b class="k">${C.A}</b> ・ 質問残り ${qa}/12`;
+document.getElementById('sb').innerHTML=`<span class="rest">1回休み</span><br>候補 <b class="k">${C.B}</b> ・ 質問残り ${qb}/12`;
+const lg=v=>Math.log(C.total/v)/Math.log(C.total); // 0=スタート 1=ゴール(候補1)
+document.getElementById('race').innerHTML=
+ `<span>A</span><div class="lane a"><div class="fill" style="width:${lg(C.A)*100}%"></div><div class="goal"></div></div>`+
+ `<span>B</span><div class="lane b"><div class="fill" style="width:${lg(C.B)*100}%"></div><div class="goal"></div></div>`+
+ `<span></span><div style="display:flex;justify-content:space-between"><span>候補 ${C.total.toLocaleString()}</span><span>ゴール = 候補 1</span></div>`;
+// 直前の手
+document.getElementById('ev').innerHTML=`<div class="t">● B の推理 → 外れ(次の手番は休み)</div>
+ <div class="g">「${guess.j}」</div>
+ <div class="x">反例 <b>${jname(DATA.cards[guess.counter])}</b> は 実際は<b>合う</b>(推理では合わない)。両者に公開。</div>`;
+const prevs=DATA.log.slice(-4,-1).reverse();
+document.getElementById('older').innerHTML=prevs.map((l,k)=>`<div class="mv ${l.who.toLowerCase()} ${k>0?'older':''}"><span class="k">${l.who}</span><span>${l.kind==='query'?`<b>${jname(DATA.cards[l.card])}</b> を質問 → ${l.ans?'○ 合う':'× 合わない'}`:'休み'}</span></div>`).join('');
+document.getElementById('secret').textContent=DATA.secret.j;
+// 候補の推移
+const ch=document.getElementById('chart'); const Hh=DATA.candHist; const L=v=>Math.log10(v);
+const X=k=>8+k*(304/(Hh.length-1)), Y=v=>56-L(v)/L(C.total)*50;
+el('polyline',{points:Hh.map((v,k)=>X(k)+','+Y(v)).join(' '),fill:'none',stroke:'#1F1B16','stroke-width':1.6,'vector-effect':'non-scaling-stroke'},ch);
+DATA.pub.forEach((p,k)=>{ el('circle',{cx:X(k+1),cy:Y(Hh[k+1]),r:3.2,fill:p.by==='A'?'#D9480F':'#6741D9'},ch); });
+document.getElementById('legend').innerHTML=[
+ ['<svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#1F1B16"/><circle cx="8" cy="8" r="3.6" fill="none" stroke="#fff" stroke-width="1.6"/></svg>','○ 合う'],
+ ['<svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#fff" stroke="#1F1B16"/><path d="M5 5L11 11M11 5L5 11" stroke="#1F1B16" stroke-width="1.6"/></svg>','× 合わない'],
+ ['<svg width="16" height="16"><rect width="16" height="16" rx="3" fill="#D9480F"/></svg>','A が質問(四角)'],
+ ['<svg width="16" height="16"><circle cx="8" cy="8" r="8" fill="#6741D9"/></svg>','B が質問(丸)'],
+ ['<svg width="18" height="16"><rect x="1" y="1" width="16" height="14" rx="3" fill="none" stroke="#D9480F" stroke-width="2"/></svg>','A の秘密(実線枠)'],
+ ['<svg width="18" height="16"><rect x="1" y="1" width="16" height="14" rx="3" fill="none" stroke="#6741D9" stroke-width="2" stroke-dasharray="4 2"/></svg>','B の秘密(破線枠)'],
+ ['<svg width="18" height="16"><rect width="18" height="16" rx="3" fill="url(#gh)"/><rect width="18" height="16" rx="3" fill="rgba(103,65,217,.15)"/><path d="M0 16L16 0M8 16L18 6" stroke="rgba(103,65,217,.6)" stroke-width="2"/></svg>','外れた推理の「合う」範囲'],
+].map(([i,t])=>`<span>${i}${t}</span>`).join('');
+</script>
+</body>
+</html>

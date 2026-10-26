@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orrery 観戦</title>
+<style>
+:root{
+  --bg:#0A0D1C; --panel:#121831; --panel2:#182042; --line:rgba(255,255,255,.07);
+  --ink:#ECEAF4; --sub:#A3A7C4; --dim:#5D6690;
+  --red:#FF4D6D; --blue:#3DD6F5; --brass:#D9B26A; --brass2:#8C6A2E;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI","Yu Gothic UI","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+.app{display:grid;grid-template-rows:92px 1fr;height:100vh;
+  background:radial-gradient(circle at 38% 56%,#1b1f45 0%,#0f1330 38%,#0A0D1C 70%)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 360px minmax(0,1fr);align-items:center;padding:0 28px;border-bottom:1px solid var(--line)}
+.main>*,.top>*,.pl>*{min-width:0}
+.pl{display:flex;align-items:center;gap:14px}
+.pl.b{justify-content:flex-end;text-align:right}
+.badge{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:20px;font-weight:700;color:#0A0D1C}
+.r .badge{background:var(--red)} .b .badge{background:var(--blue);border-radius:50%}
+.nm{font-size:20px;font-weight:700;letter-spacing:.04em}
+.meta{font-size:12px;color:var(--sub)}
+.sc{font-size:44px;font-weight:800;line-height:1}
+.r .sc{color:var(--red)} .b .sc{color:var(--blue)}
+.gain{font-size:13px;color:var(--sub)} .gain b{color:var(--ink)}
+.mid{text-align:center}
+.title{font-size:11px;letter-spacing:.32em;color:var(--brass)}
+.round{font-size:22px;font-weight:700;margin:2px 0 6px}
+.round small{font-size:13px;color:var(--sub);font-weight:500}
+.tug{position:relative;height:12px;border-radius:6px;overflow:hidden;background:#222a4f;display:flex}
+.tug .tr{background:var(--red)}
+.tug .tb{background:repeating-linear-gradient(45deg,var(--blue) 0 5px,#2aa7c2 5px 8px)}
+.tug::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.8}
+.lead{font-size:12px;color:var(--sub);margin-top:4px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+.stage{display:grid;place-items:center;min-height:0;padding:6px}
+.stage svg{height:100%;max-height:628px;width:auto;max-width:100%}
+.side{border-left:1px solid var(--line);padding:14px 18px;display:flex;flex-direction:column;gap:12px;min-height:0;background:rgba(10,13,28,.55)}
+.h{font-size:11px;letter-spacing:.2em;color:var(--sub);margin-bottom:6px}
+.mv{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:7px 10px;border-radius:8px;background:var(--panel);margin-bottom:6px;font-size:14px}
+.mv .k{width:20px;height:20px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#0A0D1C;border-radius:5px}
+.mv.r .k{background:var(--red)} .mv.b .k{background:var(--blue);border-radius:50%}
+.mv .p{font-weight:800}
+.mv.r .p{color:var(--red)} .mv.b .p{color:var(--blue)}
+.note{font-size:12px;color:var(--sub)} .note b{color:var(--ink)}
+.cm{padding:9px 12px;border-radius:10px;font-size:13.5px;line-height:1.5;background:var(--panel2);margin-bottom:8px}
+.cm.r{border-left:4px solid var(--red)} .cm.b{border-left:4px dashed var(--blue)}
+.cm .who{font-size:11px;color:var(--sub);display:block;margin-bottom:2px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;font-size:11.5px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend svg{flex:none}
+.chart svg{width:100%;height:74px}
+@media (max-width:640px){
+  body{overflow:auto}
+  .app{height:auto;grid-template-rows:auto auto}
+  .top{grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr);padding:10px 10px;gap:4px}
+  .badge{width:26px;height:26px;font-size:13px;border-radius:7px}
+  .pl{gap:6px} .nm{font-size:11.5px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis} .meta{display:none} .sc{font-size:28px} .gain{font-size:10.5px}
+  .pl.r{display:grid;grid-template-columns:26px 1fr;grid-template-rows:auto auto} .pl.r>div:nth-child(3){grid-column:1/3}
+  .pl.b{display:grid;grid-template-columns:1fr 26px;justify-items:end} .pl.b>div:nth-child(1){grid-column:1/3;grid-row:2} .pl.b>div:nth-child(2){grid-row:1;grid-column:1} .pl.b>.badge{grid-row:1;grid-column:2}
+  .title{font-size:9px;letter-spacing:.2em} .round{font-size:15px;margin:0 0 4px} .round small{font-size:11px} .lead{font-size:10.5px}
+  .main{grid-template-columns:minmax(0,1fr)}
+  .stage{padding:4px 0} .stage svg{width:100%;height:auto}
+  .side{border-left:0;border-top:1px solid var(--line);padding:10px 14px;gap:8px}
+  .mv{font-size:13px;padding:6px 8px;margin-bottom:5px}
+  .cm{font-size:12.5px;padding:7px 10px;margin-bottom:6px}
+  .chart,.legend-wrap{display:none}
+}
+/* 回転の動き: 回した輪は前の位置から回って止まる */
+.spin{animation:spin 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes spin{from{transform:rotate(var(--from))}to{transform:rotate(0deg)}}
+.ray{transform-box:fill-box;transform-origin:0 50%}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="pl r">
+      <div class="badge">▲</div>
+      <div><div class="nm">KESTREL</div><div class="meta">赤 / agent-α</div></div>
+      <div><div class="sc" id="sr">0</div><div class="gain">今回 <b id="gr"></b></div></div>
+    </div>
+    <div class="mid">
+      <div class="title">ORRERY</div>
+      <div class="round">ラウンド <span id="rd"></span> <small>/ 10</small></div>
+      <div class="tug"><div class="tr" id="tr"></div><div class="tb" id="tb"></div></div>
+      <div class="lead" id="lead"></div>
+    </div>
+    <div class="pl b">
+      <div><div class="sc" id="sb">0</div><div class="gain">今回 <b id="gb"></b></div></div>
+      <div><div class="nm">WREN</div><div class="meta">青 / agent-β</div></div>
+      <div class="badge">●</div>
+    </div>
+  </header>
+  <div class="main">
+    <div class="stage"><svg id="board" viewBox="0 0 820 820" role="img" aria-label="星輪の盤面"></svg></div>
+    <aside class="side">
+      <section>
+        <div class="h">直前の手</div>
+        <div id="moves"></div>
+        <div class="note" id="note"></div>
+      </section>
+      <section>
+        <div class="h">LLM の一言</div>
+        <div class="cm r"><span class="who">▲ KESTREL</span>輪1 を −1。青が動かなければ差を広げられたが、輪2 と同時に回されて裏目。10番に青が4つそろった。</div>
+        <div class="cm b"><span class="who">● WREN</span>輪2 を −1 で10番を 0対4、+16。0番の 3対0 は残してでも、大きい柱を取りにいった。</div>
+      </section>
+      <section class="chart">
+        <div class="h">ラウンドごとの得点</div>
+        <svg id="chart" viewBox="0 0 300 74" preserveAspectRatio="none"></svg>
+      </section>
+      <section class="legend-wrap"><div class="legend" id="legend"></div></section>
+    </aside>
+  </div>
+</div>
+<script>
+const DATA = {"seed":2,"round":6,"maxRounds":10,"rings":[[".","R","R","B",".","B","R",".","R","B","B","."],["B","B",".","R",".","R","B",".","B",".","R","R"],["B",".","B","R","B","B","R","R","B","R",".","R"],[".","R",".","R","R","R","B","B","B",".","B","."],["R",".","B","B",".","R","B",".","R","R",".","B"]],"off":[10,9,2,0,4],"spokes":[{"pos":0,"red":3,"blue":0,"leader":"red","points":9},{"pos":1,"red":3,"blue":1,"leader":"red","points":4},{"pos":2,"red":1,"blue":1,"leader":null,"points":0},{"pos":3,"red":1,"blue":3,"leader":"blue","points":4},{"pos":4,"red":3,"blue":1,"leader":"red","points":4},{"pos":5,"red":2,"blue":1,"leader":"red","points":1},{"pos":6,"red":1,"blue":3,"leader":"blue","points":4},{"pos":7,"red":1,"blue":4,"leader":"blue","points":9},{"pos":8,"red":2,"blue":2,"leader":null,"points":0},{"pos":9,"red":2,"blue":1,"leader":"red","points":1},{"pos":10,"red":0,"blue":4,"leader":"blue","points":16},{"pos":11,"red":2,"blue":0,"leader":"red","points":4}],"start":{"spokes":[{"pos":0,"red":1,"blue":2,"leader":"blue","points":1},{"pos":1,"red":2,"blue":1,"leader":"red","points":1},{"pos":2,"red":1,"blue":2,"leader":"blue","points":1},{"pos":3,"red":3,"blue":2,"leader":"red","points":1},{"pos":4,"red":1,"blue":1,"leader":null,"points":0},{"pos":5,"red":3,"blue":2,"leader":"red","points":1},{"pos":6,"red":2,"blue":3,"leader":"blue","points":1},{"pos":7,"red":1,"blue":1,"leader":null,"points":0},{"pos":8,"red":2,"blue":3,"leader":"blue","points":1},{"pos":9,"red":2,"blue":1,"leader":"red","points":1},{"pos":10,"red":1,"blue":2,"leader":"blue","points":1},{"pos":11,"red":2,"blue":1,"leader":"red","points":1}],"red":5,"blue":5},"hist":[{"round":1,"red":{"ring":1,"step":-2},"blue":{"ring":2,"step":2},"gain":{"red":34,"blue":32},"total":{"red":34,"blue":32}},{"round":2,"red":{"ring":0,"step":2},"blue":{"ring":0,"step":-2},"gain":{"red":34,"blue":32},"total":{"red":68,"blue":64}},{"round":3,"red":{"ring":4,"step":2},"blue":{"ring":0,"step":-2},"gain":{"red":12,"blue":14},"total":{"red":80,"blue":78}},{"round":4,"red":{"ring":0,"step":2},"blue":{"ring":4,"step":2},"gain":{"red":35,"blue":43},"total":{"red":115,"blue":121}},{"round":5,"red":{"ring":2,"step":1},"blue":{"ring":0,"step":-2},"gain":{"red":27,"blue":27},"total":{"red":142,"blue":148}},{"round":6,"red":{"ring":1,"step":-1},"blue":{"ring":2,"step":-1},"gain":{"red":23,"blue":33},"total":{"red":165,"blue":181}}]};
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const S=12, R=DATA.rings.length, CX=410, CY=410, R0=72, RW=37, GAP=4;
+const K=innerWidth<640?1.6:1;
+const svg=document.getElementById('board');
+const defs=el('defs',{},svg);
+defs.innerHTML=`
+ <pattern id="hb" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+   <rect width="8" height="8" fill="#1f8fab"/><rect width="4" height="8" fill="#3DD6F5"/></pattern>
+ <radialGradient id="hub" cx=".4" cy=".35" r=".9"><stop offset="0" stop-color="#F3D9A0"/><stop offset=".55" stop-color="#C79A4E"/><stop offset="1" stop-color="#6E4F1F"/></radialGradient>
+ <linearGradient id="rr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7590"/><stop offset="1" stop-color="#E23355"/></linearGradient>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>`;
+const ang=p=>(-90+p*30)*Math.PI/180;
+const P=(r,a)=>[CX+r*Math.cos(a),CY+r*Math.sin(a)];
+function seg(r1,r2,a1,a2){const [x1,y1]=P(r2,a1),[x2,y2]=P(r2,a2),[x3,y3]=P(r1,a2),[x4,y4]=P(r1,a1);
+  return `M${x1} ${y1} A${r2} ${r2} 0 0 1 ${x2} ${y2} L${x3} ${y3} A${r1} ${r1} 0 0 0 ${x4} ${y4} Z`;}
+const at=(r,p)=>DATA.rings[r][((p-DATA.off[r])%S+S)%S];
+const last=DATA.hist[DATA.hist.length-1];
+const ROUT=R0+R*(RW+GAP);
+// 外周の目盛り(真鍮の環)
+el('circle',{cx:CX,cy:CY,r:ROUT+8,fill:'none',stroke:'#D9B26A','stroke-opacity':.55,'stroke-width':1.5},svg);
+el('circle',{cx:CX,cy:CY,r:ROUT+86,fill:'none',stroke:'#D9B26A','stroke-opacity':.18,'stroke-width':1},svg);
+for(let k=0;k<72;k++){const a=k*5*Math.PI/180;const [x1,y1]=P(ROUT+8,a),[x2,y2]=P(ROUT+(k%6?13:20),a);el('line',{x1,y1,x2,y2,stroke:'#D9B26A','stroke-opacity':.5},svg);}
+// スポークの勝ち色の帯(輪の下)
+const wedges=el('g',{},svg);
+DATA.spokes.forEach(s=>{ if(!s.leader) return; const a=ang(s.pos);
+  const col=s.leader==='red'?'#FF4D6D':'#3DD6F5';
+  el('path',{d:seg(R0-6,ROUT+6,a-Math.PI/12+.01,a+Math.PI/12-.01),fill:col,'fill-opacity':.10+0.012*s.points,stroke:col,'stroke-opacity':.75,'stroke-width':2,'stroke-dasharray':s.leader==='blue'?'7 5':'none'},wedges);});
+// 輪
+for(let r=0;r<R;r++){
+  const r1=R0+r*(RW+GAP), r2=r1+RW;
+  const moved=(last.red.ring===r?last.red.step:0)+(last.blue.ring===r?last.blue.step:0);
+  const g=el('g',{class:moved?'spin':'',style:`transform-origin:${CX}px ${CY}px;--from:${-moved*30}deg`},svg);
+  el('circle',{cx:CX,cy:CY,r:(r1+r2)/2,fill:'none',stroke:'rgba(255,255,255,.04)','stroke-width':RW},g);
+  for(let p=0;p<S;p++){const c=at(r,p), a=ang(p), a1=a-Math.PI/12+.025, a2=a+Math.PI/12-.025;
+    if(c==='R') el('path',{d:seg(r1+2,r2-2,a1,a2),fill:'url(#rr)'},g);
+    else if(c==='B') el('path',{d:seg(r1+2,r2-2,a1,a2),fill:'url(#hb)'},g);
+    else el('path',{d:seg(r1+2,r2-2,a1,a2),fill:'rgba(255,255,255,.035)',stroke:'rgba(255,255,255,.10)','stroke-width':1},g);
+    // 区画の印(色に頼らない): 赤=▲、青=●
+    const [mx,my]=P((r1+r2)/2,a);
+    if(c==='R') el('path',{d:`M${mx} ${my-6} L${mx+6} ${my+5} L${mx-6} ${my+5} Z`,fill:'#fff','fill-opacity':.85},g);
+    if(c==='B') el('circle',{cx:mx,cy:my,r:5,fill:'#06202a','fill-opacity':.85},g);
+  }
+  // 輪の番号
+  const [lx,ly]=P((r1+r2)/2,ang(0)-Math.PI/12-0.10);
+}
+// 輪の番号(左上の隙間に)
+for(let r=0;r<R;r++){const r1=R0+r*(RW+GAP);const [x,y]=P(r1+RW/2,-Math.PI/2-Math.PI/12);
+  const w=26*K; el('rect',{x:x-w-2,y:y-8*K,width:w,height:16*K,rx:8*K,fill:'#0A0D1C','fill-opacity':.85,stroke:'#D9B26A','stroke-opacity':.5},svg);
+  el('text',{x:x-2-w/2,y:y+4*K,'text-anchor':'middle','font-size':11*K,fill:'#F3D9A0'},svg).textContent='輪'+r;}
+// 中心: 今回の得点
+el('circle',{cx:CX,cy:CY,r:R0-12,fill:'url(#hub)',stroke:'#F3D9A0','stroke-opacity':.5},svg);
+el('text',{x:CX,y:CY-14,'text-anchor':'middle','font-size':12,fill:'#3a2a0c','font-weight':700,'letter-spacing':'.1em'},svg).textContent='今回';
+el('text',{x:CX,y:CY+14,'text-anchor':'middle','font-size':24,'font-weight':800,fill:'#2a1d05'},svg).textContent=`${last.gain.red} : ${last.gain.blue}`;
+el('text',{x:CX,y:CY+32,'text-anchor':'middle','font-size':11,fill:'#3a2a0c'},svg).textContent='▲赤 : ●青';
+// 外側: スポークの加点の光線
+const rays=el('g',{},svg);
+DATA.spokes.forEach(s=>{const a=ang(s.pos);
+  const [tx,ty]=P(ROUT+30,a);
+  el('text',{x:tx,y:ty+4,'text-anchor':'middle','font-size':12*K,fill:'#8b90b4'},rays).textContent=s.pos;
+  if(!s.leader){ const [ex,ey]=P(ROUT+56,a); el('text',{x:ex,y:ey+4,'text-anchor':'middle','font-size':11*K,fill:'#5D6690'},rays).textContent='±0'; return; }
+  const col=s.leader==="red"?"#FF4D6D":"#3DD6F5"; const L=10+s.points*2.2;
+  const [x1,y1]=P(ROUT+46,a),[x2,y2]=P(ROUT+46+L,a);
+  el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':4+s.points*.45,'stroke-linecap':'round','stroke-opacity':.35,filter:'url(#glow)'},rays);
+  el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':3+s.points*.25,'stroke-linecap':'round','stroke-dasharray':s.leader==='blue'?'6 4':'none'},rays);
+  const [lx,ly]=P(ROUT+46+L+20,a);
+  el('text',{x:lx,y:ly+5,'text-anchor':'middle','font-size':(s.points>=9?15:12)*K,'font-weight':s.points>=9?800:600,fill:col},rays).textContent=(s.leader==='red'?'▲':'●')+'+'+s.points;
+});
+// 直前の手: 回した輪の外側に弧の矢印
+function arcArrow(ring,step,col,dash,label,slot){
+  const r=R0+ring*(RW+GAP)+RW/2; const a0=ang(slot), a1=a0+step*30*Math.PI/180;
+  const [x0,y0]=P(r,a0),[x1,y1]=P(r,a1); const sweep=step>0?1:0;
+  el('path',{d:`M${x0} ${y0} A${r} ${r} 0 0 ${sweep} ${x1} ${y1}`,fill:'none',stroke:'#0A0D1C','stroke-width':9,'stroke-linecap':'round'},svg);
+  el('path',{d:`M${x0} ${y0} A${r} ${r} 0 0 ${sweep} ${x1} ${y1}`,fill:'none',stroke:col,'stroke-width':4,'stroke-dasharray':dash,'stroke-linecap':'round'},svg);
+  const t=a1+(step>0?Math.PI/2:-Math.PI/2); const hx=x1+Math.cos(t)*10, hy=y1+Math.sin(t)*10;
+  const nx=Math.cos(a1)*7, ny=Math.sin(a1)*7;
+  el('path',{d:`M${hx} ${hy} L${x1+nx} ${y1+ny} L${x1-nx} ${y1-ny} Z`,fill:col,stroke:'#0A0D1C','stroke-width':1.5},svg);
+  const [bx,by]=P(r,a0-(step>0?0.18:-0.18)); const w=(label.length*12+16)*K;
+  el('rect',{x:bx-w/2,y:by-12*K,width:w,height:22*K,rx:11*K,fill:'#0A0D1C',stroke:col,'stroke-width':1.5},svg);
+  el('text',{x:bx,y:by+4*K,'text-anchor':'middle','font-size':12*K,'font-weight':700,fill:'#ECEAF4'},svg).textContent=label;
+}
+const sgn=v=>v>0?'+'+v:'−'+(-v);
+arcArrow(last.red.ring,last.red.step,'#FF4D6D','none',`▲ 輪${last.red.ring} ${sgn(last.red.step)}`,7.5);
+arcArrow(last.blue.ring,last.blue.step,'#3DD6F5','6 4',`● 輪${last.blue.ring} ${sgn(last.blue.step)}`,4.5);
+// 上部の数値
+const T=last.total; document.getElementById('sr').textContent=T.red; document.getElementById('sb').textContent=T.blue;
+document.getElementById('gr').textContent='+'+last.gain.red; document.getElementById('gb').textContent='+'+last.gain.blue;
+document.getElementById('rd').textContent=DATA.round;
+const pr=T.red/(T.red+T.blue)*100; document.getElementById('tr').style.width=pr+'%'; document.getElementById('tb').style.width=(100-pr)+'%';
+const d=T.red-T.blue; document.getElementById('lead').textContent=d===0?'同点':(d>0?`▲ 赤が ${d} 点リード`:`● 青が ${-d} 点リード`);
+const mdesc=m=>`輪${m.ring} を ${m.step>0?'時計回り':'反時計回り'}に ${Math.abs(m.step)}`;
+document.getElementById('moves').innerHTML=
+ `<div class="mv r"><span class="k">▲</span><span>${mdesc(last.red)}</span><span class="p">+${last.gain.red}</span></div>`+
+ `<div class="mv b"><span class="k">●</span><span>${mdesc(last.blue)}</span><span class="p">+${last.gain.blue}</span></div>`;
+const topS=[...DATA.spokes].filter(s=>s.leader).sort((a,b)=>b.points-a.points)[0];
+document.getElementById('note').innerHTML=`いちばん大きい柱: <b>${topS.pos}番</b> ${topS.leader==="red"?"▲赤":"●青"} ${topS.red}対${topS.blue} → <b>+${topS.points}</b>(差の2乗)。赤の柱 ${DATA.spokes.filter(s=>s.leader==='red').length} 本・青の柱 ${DATA.spokes.filter(s=>s.leader==='blue').length} 本・同数 ${DATA.spokes.filter(s=>!s.leader).length} 本`;
+// 得点の推移
+const ch=document.getElementById('chart'); const H=DATA.hist; const mx=Math.max(...H.map(h=>Math.max(h.gain.red,h.gain.blue)),30);
+const X=r=>8+(r-1)*(284/9), Y=v=>68-v/mx*60;
+for(let r=1;r<=10;r++) el('line',{x1:X(r),y1:6,x2:X(r),y2:68,stroke:'rgba(255,255,255,.05)'},ch);
+[['red','#FF4D6D','none'],['blue','#3DD6F5','4 3']].forEach(([s,col,da])=>{
+  el('polyline',{points:H.map(h=>X(h.round)+','+Y(h.gain[s])).join(' '),fill:'none',stroke:col,'stroke-width':2,'stroke-dasharray':da,'vector-effect':'non-scaling-stroke'},ch);});
+const lg=[
+ ['<svg width="18" height="14"><rect width="18" height="14" rx="2" fill="#FF4D6D"/><path d="M9 3 L13 11 L5 11Z" fill="#fff"/></svg>','赤の区画(塗り+▲)'],
+ ['<svg width="18" height="14"><rect width="18" height="14" rx="2" fill="#3DD6F5"/><path d="M0 14L14 0M6 14L18 2" stroke="#1f8fab" stroke-width="3"/><circle cx="9" cy="7" r="3.5" fill="#06202a"/></svg>','青の区画(斜線+●)'],
+ ['<svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="#FF4D6D" stroke-width="4"/></svg>','赤が取った柱(実線)'],
+ ['<svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="#3DD6F5" stroke-width="4" stroke-dasharray="6 4"/></svg>','青が取った柱(破線)'],
+ ['<svg width="18" height="14"><rect width="18" height="14" rx="2" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.25)"/></svg>','空白の区画'],
+ ['<svg width="26" height="10"><path d="M2 8 Q13 -2 24 8" fill="none" stroke="#ECEAF4" stroke-width="2.5"/></svg>','弧の矢印=今回回した輪'],
+];
+document.getElementById('legend').innerHTML=lg.map(([i,t])=>`<span>${i}${t}</span>`).join('');
+</script>
+</body>
+</html>
