@@ -1,0 +1,528 @@
+{
+ "game": "prism_garden_asymlock",
+ "tag": "A2",
+ "seed": 1002,
+ "max_rounds": 15,
+ "incomplete": true,
+ "note": "claude -p stopped after round 11 by an account usage limit (API 429); rebuilt from server log",
+ "players": {
+  "red": "llm (MCP client)",
+  "blue": "practice bot greedy"
+ },
+ "initial_board": [
+  "../......",
+  ".........",
+  ".#....#.#",
+  ".\\......#",
+  ".........",
+  ".........",
+  ".........",
+  ".........",
+  "........."
+ ],
+ "initial_light": [
+  ".........",
+  "WWWWWWWWW",
+  ".#....#.#",
+  "........#",
+  "WWWWWWWWW",
+  ".........",
+  ".........",
+  "WWWWWWWWW",
+  "........."
+ ],
+ "rounds": [
+  {
+   "round": 1,
+   "red": {
+    "action": "place",
+    "cell": "G2",
+    "mirror": "slash"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "C8",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 8,
+    "blue": 18
+   },
+   "total": {
+    "red": 8,
+    "blue": 18
+   },
+   "board": [
+    "../......",
+    "....../..",
+    ".#....#.#",
+    ".\\......#",
+    ".........",
+    ".........",
+    ".........",
+    "..\\......",
+    "........."
+   ],
+   "light": [
+    "..BBBBWBB",
+    "RRWRRRWBB",
+    ".#B...#.#",
+    "..B.....#",
+    "WWWWWWWWW",
+    "..B......",
+    "..B......",
+    "RRWBBBBBB",
+    "..R......"
+   ],
+   "seconds": 19.98
+  },
+  {
+   "round": 2,
+   "red": {
+    "action": "place",
+    "cell": "C5",
+    "mirror": "slash"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "D5",
+    "mirror": "slash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 18,
+    "blue": 21
+   },
+   "total": {
+    "red": 26,
+    "blue": 39
+   },
+   "board": [
+    "../......",
+    "....../..",
+    ".#....#.#",
+    ".\\......#",
+    "..//.....",
+    ".........",
+    ".........",
+    "..\\......",
+    "........."
+   ],
+   "light": [
+    "..RWRRRRR",
+    "RRRWRRWBB",
+    ".#RB..#.#",
+    "..RB....#",
+    "RRWBBBBBB",
+    "..BB.....",
+    "..BB.....",
+    "RRWBBBBBB",
+    "..RB....."
+   ],
+   "seconds": 26.74
+  },
+  {
+   "round": 3,
+   "red": {
+    "action": "flip",
+    "cell": "C8"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "D9",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 24,
+    "blue": 22
+   },
+   "total": {
+    "red": 50,
+    "blue": 61
+   },
+   "board": [
+    "../......",
+    "....../..",
+    ".#....#.#",
+    ".\\......#",
+    "..//.....",
+    ".........",
+    ".........",
+    "../......",
+    "...\\....."
+   ],
+   "light": [
+    "..RRRRRRR",
+    "RRRRRRWBB",
+    ".#RR..#.#",
+    "..RR....#",
+    "RRRWBBBBB",
+    "..RB.....",
+    "..RB.....",
+    "RRWBBBBBB",
+    "..BBBBBBB"
+   ],
+   "seconds": 15.29
+  },
+  {
+   "round": 4,
+   "red": {
+    "action": "flip",
+    "cell": "D5"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "E8",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 28,
+    "blue": 18
+   },
+   "total": {
+    "red": 78,
+    "blue": 79
+   },
+   "board": [
+    "../......",
+    "....../..",
+    ".#....#.#",
+    ".\\......#",
+    "../\\.....",
+    ".........",
+    ".........",
+    "../.\\....",
+    "...\\....."
+   ],
+   "light": [
+    "..RWWRRRR",
+    "RRRWWRWBB",
+    ".#RBB.#.#",
+    "..RBB...#",
+    "RRRWBBBBB",
+    "..RRB....",
+    "..RRB....",
+    "RRRRBBBBB",
+    "...RRRRRR"
+   ],
+   "seconds": 31.19
+  },
+  {
+   "round": 5,
+   "red": {
+    "action": "place",
+    "cell": "E5",
+    "mirror": "slash"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "C2",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 23,
+    "blue": 15
+   },
+   "total": {
+    "red": 101,
+    "blue": 94
+   },
+   "board": [
+    "../......",
+    "..\\.../..",
+    ".#....#.#",
+    ".\\......#",
+    "../\\/....",
+    ".........",
+    ".........",
+    "../.\\....",
+    "...\\....."
+   ],
+   "light": [
+    ".........",
+    "RRR...BBB",
+    ".#R...#.#",
+    "..R.....#",
+    "RRRRBBBBB",
+    "..RRB....",
+    "..RRB....",
+    "RRRRBBBBB",
+    "...RRRRRR"
+   ],
+   "seconds": 33.67
+  },
+  {
+   "round": 6,
+   "red": {
+    "action": "pass"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "E7",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 21,
+    "blue": 21
+   },
+   "total": {
+    "red": 122,
+    "blue": 115
+   },
+   "board": [
+    "../......",
+    "..\\.../..",
+    ".#....#.#",
+    ".\\......#",
+    "../\\/....",
+    ".........",
+    "....\\....",
+    "../.\\....",
+    "...\\....."
+   ],
+   "light": [
+    ".........",
+    "RRR...BBB",
+    ".#R...#.#",
+    "..R.....#",
+    "RRRRBBBBB",
+    "..RRB....",
+    "BBWWBBBBB",
+    "RRRRBBBBB",
+    "...RRRRRR"
+   ],
+   "seconds": 34.75
+  },
+  {
+   "round": 7,
+   "red": {
+    "action": "flip",
+    "cell": "C2"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "C7",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 22,
+    "blue": 29
+   },
+   "total": {
+    "red": 144,
+    "blue": 144
+   },
+   "board": [
+    "../......",
+    "../.../..",
+    ".#....#.#",
+    ".\\......#",
+    "../\\/....",
+    ".........",
+    "..\\.\\....",
+    "../.\\....",
+    "...\\....."
+   ],
+   "light": [
+    "..RRRRRRR",
+    "RRRRRRWBB",
+    ".#R...#.#",
+    "..R.....#",
+    "RRWBBBBBB",
+    "..BBB....",
+    "RRWBBBBBB",
+    "RRRBBBBBB",
+    "...BBBBBB"
+   ],
+   "seconds": 27.3
+  },
+  {
+   "round": 8,
+   "red": {
+    "action": "flip",
+    "cell": "E8"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "H9",
+    "mirror": "slash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 24,
+    "blue": 19
+   },
+   "total": {
+    "red": 168,
+    "blue": 163
+   },
+   "board": [
+    "../......",
+    "../.../..",
+    ".#....#.#",
+    ".\\......#",
+    "../\\/....",
+    ".........",
+    "..\\.\\....",
+    ".././....",
+    "...\\.../."
+   ],
+   "light": [
+    "..RRRRRRR",
+    "RRRRRRWBB",
+    ".#R...#.#",
+    "..R.....#",
+    "RRR.BBBBB",
+    "....B....",
+    "RRR.BBBBB",
+    "RRR.BBBBB",
+    "....B...."
+   ],
+   "seconds": 26.63
+  },
+  {
+   "round": 9,
+   "red": {
+    "action": "flip",
+    "cell": "C7"
+   },
+   "blue": {
+    "action": "flip",
+    "cell": "E7"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 18,
+    "blue": 8
+   },
+   "total": {
+    "red": 186,
+    "blue": 171
+   },
+   "board": [
+    "../......",
+    "../.../..",
+    ".#....#.#",
+    ".\\......#",
+    "../\\/....",
+    ".........",
+    ".././....",
+    ".././....",
+    "...\\.../."
+   ],
+   "light": [
+    "..RRRRRRR",
+    "RRRRRRWBB",
+    ".#R...#.#",
+    "..R.....#",
+    "RRR.WWWWW",
+    "....W....",
+    "..WWW....",
+    "WWW.BBBBB",
+    "....B...."
+   ],
+   "seconds": 28.35
+  },
+  {
+   "round": 10,
+   "red": {
+    "action": "place",
+    "cell": "F5",
+    "mirror": "backslash"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "D7",
+    "mirror": "slash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 26,
+    "blue": 14
+   },
+   "total": {
+    "red": 212,
+    "blue": 185
+   },
+   "board": [
+    "../......",
+    "../.../..",
+    ".#....#.#",
+    ".\\......#",
+    "../\\/\\...",
+    ".........",
+    "..///....",
+    ".././....",
+    "...\\.../."
+   ],
+   "light": [
+    "..RRRWRRR",
+    "RRRRRWWBB",
+    ".#R..B#.#",
+    "..R..B..#",
+    "RRRR.BBBB",
+    "..RR.....",
+    "RRRR.....",
+    "RRR.BBBBB",
+    "....B...."
+   ],
+   "seconds": 32.07
+  },
+  {
+   "round": 11,
+   "red": {
+    "action": "place",
+    "cell": "G5",
+    "mirror": "backslash"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "F8",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 26,
+    "blue": 26
+   },
+   "total": {
+    "red": 238,
+    "blue": 211
+   },
+   "board": [
+    "../......",
+    "../.../..",
+    ".#....#.#",
+    ".\\......#",
+    "../\\/\\\\..",
+    ".........",
+    "..///....",
+    ".././\\...",
+    "...\\.../."
+   ],
+   "light": [
+    "..RRRRRWR",
+    "RRRRRRWBB",
+    ".#R...#B#",
+    "..R...BB#",
+    "RRRRBBBBB",
+    "..RRBB.B.",
+    "RRRWBB.B.",
+    "RRRB.BBBB",
+    "...BBBBB."
+   ],
+   "seconds": 32.28
+  }
+ ],
+ "final": {
+  "red": 238,
+  "blue": 211
+ },
+ "winner": null
+}

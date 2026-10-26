@@ -1,0 +1,96 @@
+{
+ "game": "prism_garden_asymlock",
+ "tag": "selftestwait",
+ "match_id": "bdbe4b6e",
+ "created": "2026-10-27T02:57:06",
+ "seed": 1001,
+ "max_rounds": 1,
+ "players": {
+  "red": "llm (MCP client)",
+  "blue": "practice bot greedy"
+ },
+ "initial_board": [
+  "..#......",
+  ".........",
+  "../......",
+  ".....\\...",
+  ".........",
+  ".........",
+  "#..#.....",
+  ".........",
+  "....#...."
+ ],
+ "initial_light": [
+  "..#......",
+  "WWWWWWWWW",
+  ".........",
+  ".........",
+  "WWWWWWWWW",
+  ".........",
+  "#..#.....",
+  "WWWWWWWWW",
+  "....#...."
+ ],
+ "rounds": [
+  {
+   "round": 1,
+   "red": {
+    "action": "pass"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "C8",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 3,
+    "blue": 16
+   },
+   "total": {
+    "red": 3,
+    "blue": 16
+   },
+   "board": [
+    "..#......",
+    ".........",
+    "../......",
+    ".....\\...",
+    ".........",
+    ".........",
+    "#..#.....",
+    "..\\......",
+    "....#...."
+   ],
+   "light": [
+    "..#......",
+    "WWWWWWWWW",
+    "..BBBBBBB",
+    "..B......",
+    "WWWWWWWWW",
+    "..B......",
+    "#.B#.....",
+    "RRWBBBBBB",
+    "..R.#...."
+   ],
+   "seconds": 8.01,
+   "player_submit_after": 0.01
+  }
+ ],
+ "final": {
+  "red": 3,
+  "blue": 16
+ },
+ "winner": "blue",
+ "stats": {
+  "tool_calls": {
+   "create_match": 1,
+   "wait_for_round": 4,
+   "submit_action": 1
+  },
+  "illegal": [],
+  "round_times": [
+   8.01
+  ]
+ }
+}

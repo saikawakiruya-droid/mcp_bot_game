@@ -1,0 +1,738 @@
+{
+ "game": "prism_garden_asymlock",
+ "tag": "B2",
+ "match_id": "519bd636",
+ "created": "2026-10-27T06:54:15",
+ "seed": 1002,
+ "max_rounds": 15,
+ "players": {
+  "red": "llm (MCP client)",
+  "blue": "practice bot greedy"
+ },
+ "initial_board": [
+  "../......",
+  ".........",
+  ".#....#.#",
+  ".\\......#",
+  ".........",
+  ".........",
+  ".........",
+  ".........",
+  "........."
+ ],
+ "initial_light": [
+  ".........",
+  "WWWWWWWWW",
+  ".#....#.#",
+  "........#",
+  "WWWWWWWWW",
+  ".........",
+  ".........",
+  "WWWWWWWWW",
+  "........."
+ ],
+ "rounds": [
+  {
+   "round": 1,
+   "red": {
+    "action": "place",
+    "cell": "G5",
+    "mirror": "backslash"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "C8",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 11,
+    "blue": 19
+   },
+   "total": {
+    "red": 11,
+    "blue": 19
+   },
+   "board": [
+    "../......",
+    ".........",
+    ".#....#.#",
+    ".\\......#",
+    "......\\..",
+    ".........",
+    ".........",
+    "..\\......",
+    "........."
+   ],
+   "light": [
+    "..BBBBBBB",
+    "WWWWWWWWW",
+    ".#B...#.#",
+    "..B...B.#",
+    "RRWRRRWBB",
+    "..B...R..",
+    "..B...R..",
+    "RRWBBBWBB",
+    "..R...R.."
+   ],
+   "seconds": 29.97,
+   "player_submit_after": 12.66
+  },
+  {
+   "round": 2,
+   "red": {
+    "action": "place",
+    "cell": "G8",
+    "mirror": "slash"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "D2",
+    "mirror": "slash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 27,
+    "blue": 16
+   },
+   "total": {
+    "red": 38,
+    "blue": 35
+   },
+   "board": [
+    "../......",
+    ".../.....",
+    ".#....#.#",
+    ".\\......#",
+    "......\\..",
+    ".........",
+    ".........",
+    "..\\.../..",
+    "........."
+   ],
+   "light": [
+    "..RRRRRRR",
+    "RRRWBBBBB",
+    ".#RB..#.#",
+    "..RB..B.#",
+    "RRRWRRWBB",
+    "..RB..R..",
+    "..RB..R..",
+    "RRRWRRWBB",
+    "..RB..B.."
+   ],
+   "seconds": 36.74,
+   "player_submit_after": 9.85
+  },
+  {
+   "round": 3,
+   "red": {
+    "action": "place",
+    "cell": "G2",
+    "mirror": "slash"
+   },
+   "blue": {
+    "action": "flip",
+    "cell": "G5"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 12,
+    "blue": 24
+   },
+   "total": {
+    "red": 50,
+    "blue": 59
+   },
+   "board": [
+    "../......",
+    ".../../..",
+    ".#....#.#",
+    ".\\......#",
+    "....../..",
+    ".........",
+    ".........",
+    "..\\.../..",
+    "........."
+   ],
+   "light": [
+    "..BWBBBBB",
+    "RRWR..BBB",
+    ".#B...#.#",
+    "..B...R.#",
+    "RRWRRRWBB",
+    "..B...B..",
+    "..B...B..",
+    "RRWBBBBBB",
+    "..R...B.."
+   ],
+   "seconds": 25.3,
+   "player_submit_after": 10.54
+  },
+  {
+   "round": 4,
+   "red": {
+    "action": "flip",
+    "cell": "C8"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "G1",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 29,
+    "blue": 13
+   },
+   "total": {
+    "red": 79,
+    "blue": 72
+   },
+   "board": [
+    "../...\\..",
+    ".../../..",
+    ".#....#.#",
+    ".\\......#",
+    "....../..",
+    ".........",
+    ".........",
+    "../.../..",
+    "........."
+   ],
+   "light": [
+    "..RRRRR..",
+    "RRRRRRWBB",
+    ".#RR..#.#",
+    "..RR..R.#",
+    "RRRRRRWBB",
+    "..RR..B..",
+    "..RR..B..",
+    "RRWWBBBBB",
+    "..BR..B.."
+   ],
+   "seconds": 41.19,
+   "player_submit_after": 15.53
+  },
+  {
+   "round": 5,
+   "red": {
+    "action": "flip",
+    "cell": "G5"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "C9",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 39,
+    "blue": 7
+   },
+   "total": {
+    "red": 118,
+    "blue": 79
+   },
+   "board": [
+    "../...\\..",
+    ".../../..",
+    ".#....#.#",
+    ".\\......#",
+    "......\\..",
+    ".........",
+    ".........",
+    "../.../..",
+    "..\\......"
+   ],
+   "light": [
+    "..RRRRR..",
+    "RRRRRRWBB",
+    ".#RR..#.#",
+    "..RR..B.#",
+    "RRRRRRWBB",
+    "..RR..R..",
+    "..RR..R..",
+    "RRRRRRWBB",
+    "..RRRRWRR"
+   ],
+   "seconds": 43.67,
+   "player_submit_after": 11.68
+  },
+  {
+   "round": 6,
+   "red": {
+    "action": "pass"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "C5",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 13,
+    "blue": 11
+   },
+   "total": {
+    "red": 131,
+    "blue": 90
+   },
+   "board": [
+    "../...\\..",
+    ".../../..",
+    ".#....#.#",
+    ".\\......#",
+    "..\\...\\..",
+    ".........",
+    ".........",
+    "../.../..",
+    "..\\......"
+   ],
+   "light": [
+    "...R.....",
+    "RRRR..BBB",
+    ".#....#.#",
+    "......B.#",
+    "RRR...BBB",
+    "..R......",
+    "..R......",
+    "RRR...BBB",
+    "......B.."
+   ],
+   "seconds": 44.74,
+   "player_submit_after": 14.44
+  },
+  {
+   "round": 7,
+   "red": {
+    "action": "flip",
+    "cell": "C8"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "G9",
+    "mirror": "slash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 30,
+    "blue": 5
+   },
+   "total": {
+    "red": 161,
+    "blue": 95
+   },
+   "board": [
+    "../...\\..",
+    ".../../..",
+    ".#....#.#",
+    ".\\......#",
+    "..\\...\\..",
+    ".........",
+    ".........",
+    "..\\.../..",
+    "..\\.../.."
+   ],
+   "light": [
+    "..RRRRR..",
+    "RRRRRRWBB",
+    ".#RR..#.#",
+    "..RR..B.#",
+    "RRRRRRWBB",
+    "..RR..R..",
+    "..RR..R..",
+    "WWWRRRWWW",
+    "..WWWWW.."
+   ],
+   "seconds": 37.3,
+   "player_submit_after": 8.92
+  },
+  {
+   "round": 8,
+   "red": {
+    "action": "place",
+    "cell": "F9",
+    "mirror": "slash"
+   },
+   "blue": {
+    "action": "flip",
+    "cell": "G8"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 19,
+    "blue": 23
+   },
+   "total": {
+    "red": 180,
+    "blue": 118
+   },
+   "board": [
+    "../...\\..",
+    ".../../..",
+    ".#....#.#",
+    ".\\......#",
+    "..\\...\\..",
+    ".........",
+    ".........",
+    "..\\...\\..",
+    "..\\..//.."
+   ],
+   "light": [
+    "..BWBWB..",
+    "RRWWBWBBB",
+    ".#BB.R#.#",
+    "..BB.RB.#",
+    "RRWBBWBBB",
+    "..RB.RB..",
+    "..RB.RB..",
+    "RRRWRRWBB",
+    "..RWRRR.."
+   ],
+   "seconds": 36.63,
+   "player_submit_after": 14.68
+  },
+  {
+   "round": 9,
+   "red": {
+    "action": "flip",
+    "cell": "G5"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "D9",
+    "mirror": "backslash"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 20,
+    "blue": 10
+   },
+   "total": {
+    "red": 200,
+    "blue": 128
+   },
+   "board": [
+    "../...\\..",
+    ".../../..",
+    ".#....#.#",
+    ".\\......#",
+    "..\\.../..",
+    ".........",
+    ".........",
+    "..\\...\\..",
+    "..\\\\.//.."
+   ],
+   "light": [
+    "...R.....",
+    "RRRR..BBB",
+    ".#....#.#",
+    "........#",
+    "RRR...BBB",
+    "..R...B..",
+    "..R...B..",
+    "RRRRRRWBB",
+    "..RR.RR.."
+   ],
+   "seconds": 38.36,
+   "player_submit_after": 16.68
+  },
+  {
+   "round": 10,
+   "red": {
+    "action": "flip",
+    "cell": "C5"
+   },
+   "blue": {
+    "action": "flip",
+    "cell": "G2"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 8,
+    "blue": 8
+   },
+   "total": {
+    "red": 208,
+    "blue": 136
+   },
+   "board": [
+    "../...\\..",
+    ".../..\\..",
+    ".#....#.#",
+    ".\\......#",
+    "../.../..",
+    ".........",
+    ".........",
+    "..\\...\\..",
+    "..\\\\.//.."
+   ],
+   "light": [
+    "..WWWWW..",
+    "RRWR..WWW",
+    ".#W...#.#",
+    "..W.....#",
+    "WWW...BBB",
+    "......B..",
+    "......B..",
+    "RRR...BBB",
+    "..RR....."
+   ],
+   "seconds": 42.07,
+   "player_submit_after": 11.63
+  },
+  {
+   "round": 11,
+   "red": {
+    "action": "place",
+    "cell": "F1",
+    "mirror": "backslash"
+   },
+   "blue": {
+    "action": "place",
+    "cell": "F1",
+    "mirror": "slash"
+   },
+   "collision_crystal": "F1",
+   "gained": {
+    "red": 17,
+    "blue": 12
+   },
+   "total": {
+    "red": 225,
+    "blue": 148
+   },
+   "board": [
+    "../..#\\..",
+    ".../..\\..",
+    ".#....#.#",
+    ".\\......#",
+    "../.../..",
+    ".........",
+    ".........",
+    "..\\...\\..",
+    "..\\\\.//.."
+   ],
+   "light": [
+    "..RRR#B..",
+    "RRRR..BBB",
+    ".#R...#.#",
+    "..R.....#",
+    "RRR...BBB",
+    "......B..",
+    "......B..",
+    "RRR...BBB",
+    "..RR....."
+   ],
+   "seconds": 42.27,
+   "player_submit_after": 18.96
+  },
+  {
+   "round": 12,
+   "red": {
+    "action": "flip",
+    "cell": "D9"
+   },
+   "blue": {
+    "action": "flip",
+    "cell": "G8"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 21,
+    "blue": 20
+   },
+   "total": {
+    "red": 246,
+    "blue": 168
+   },
+   "board": [
+    "../..#\\..",
+    ".../..\\..",
+    ".#....#.#",
+    ".\\......#",
+    "../.../..",
+    ".........",
+    ".........",
+    "..\\.../..",
+    "..\\/.//.."
+   ],
+   "light": [
+    "..RRR#B..",
+    "RRRRRRWBB",
+    ".#RR..#.#",
+    "..RR..B.#",
+    "RRWWBBBBB",
+    "..BR..B..",
+    "..BR..B..",
+    "RRWWBBBBB",
+    "..RR.BB.."
+   ],
+   "seconds": 33.03,
+   "player_submit_after": 17.75
+  },
+  {
+   "round": 13,
+   "red": {
+    "action": "flip",
+    "cell": "G5"
+   },
+   "blue": {
+    "action": "flip",
+    "cell": "C8"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 33,
+    "blue": 10
+   },
+   "total": {
+    "red": 279,
+    "blue": 178
+   },
+   "board": [
+    "../..#\\..",
+    ".../..\\..",
+    ".#....#.#",
+    ".\\......#",
+    "../...\\..",
+    ".........",
+    ".........",
+    "../.../..",
+    "..\\/.//.."
+   ],
+   "light": [
+    "..RRR#B..",
+    "RRRRRRWBB",
+    ".#RR..#.#",
+    "..RR..B.#",
+    "RRRRRRWBB",
+    "..RR..R..",
+    "..RR..R..",
+    "RRRRRRWBB",
+    "..RR.BB.."
+   ],
+   "seconds": 33.48,
+   "player_submit_after": 10.19
+  },
+  {
+   "round": 14,
+   "red": {
+    "action": "pass"
+   },
+   "blue": {
+    "action": "flip",
+    "cell": "F9"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 30,
+    "blue": 14
+   },
+   "total": {
+    "red": 309,
+    "blue": 192
+   },
+   "board": [
+    "../..#\\..",
+    ".../..\\..",
+    ".#....#.#",
+    ".\\......#",
+    "../...\\..",
+    ".........",
+    ".........",
+    "../.../..",
+    "..\\/.\\/.."
+   ],
+   "light": [
+    "..RRR#B..",
+    "RRRRRWWBB",
+    ".#RR.B#.#",
+    "..RR.BB.#",
+    "RRRRRWWBB",
+    "..RR.BR..",
+    "..RR.BR..",
+    "RRRRRWWBB",
+    "..RR.BB.."
+   ],
+   "seconds": 29.18,
+   "player_submit_after": 10.47
+  },
+  {
+   "round": 15,
+   "red": {
+    "action": "flip",
+    "cell": "G9"
+   },
+   "blue": {
+    "action": "flip",
+    "cell": "G5"
+   },
+   "collision_crystal": null,
+   "gained": {
+    "red": 18,
+    "blue": 25
+   },
+   "total": {
+    "red": 327,
+    "blue": 217
+   },
+   "board": [
+    "../..#\\..",
+    ".../..\\..",
+    ".#....#.#",
+    ".\\......#",
+    "../.../..",
+    ".........",
+    ".........",
+    "../.../..",
+    "..\\/.\\\\.."
+   ],
+   "light": [
+    "..RRR#B..",
+    "RRRWBBBBB",
+    ".#RB..#.#",
+    "..RB..R.#",
+    "RRRWRRWBB",
+    "..RB..B..",
+    "..RB..B..",
+    "RRWBBBBBB",
+    "..BB..BBB"
+   ],
+   "seconds": 26.43,
+   "player_submit_after": 11.44
+  }
+ ],
+ "final": {
+  "red": 327,
+  "blue": 217
+ },
+ "winner": "red",
+ "stats": {
+  "tool_calls": {
+   "create_match": 1,
+   "preview": 33,
+   "submit_action": 15,
+   "wait_for_round": 21
+  },
+  "illegal": [],
+  "round_times": [
+   29.97,
+   36.74,
+   25.3,
+   41.19,
+   43.67,
+   44.74,
+   37.3,
+   36.63,
+   38.36,
+   42.07,
+   42.27,
+   33.03,
+   33.48,
+   29.18,
+   26.43
+  ]
+ }
+}
