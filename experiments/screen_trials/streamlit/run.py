@@ -2,6 +2,8 @@
 streamlit サーバーを 127.0.0.1 で起動し、Edge で開き、結果ファイルができたら両方を止める。
 ブラウザ側の画像の差し替え回数は、Edge のコンソールログ(STIMG 行)から拾って結果に足す。"""
 import json, os, re, socket, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"))
+from stop import stop_tree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRIAL = os.path.dirname(HERE)
@@ -22,7 +24,7 @@ for _ in range(120):
         time.sleep(0.5)
 edge_log = os.path.join(TRIAL, "logs", f"edge_{label}.txt")
 args = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", f"--user-data-dir={os.path.join(TRIAL, '_edge_profile')}",
-        "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--window-size=840,760", "--new-window",
+        "--no-first-run", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--no-default-browser-check", "--disable-extensions", "--window-size=840,760", "--new-window",
         "--enable-logging=stderr", "--v=0", f"http://127.0.0.1:{PORT}/?label={label}"]
 if mode == "headless":
     args.insert(1, "--headless=new")
@@ -32,10 +34,8 @@ while time.time() < t_end and not os.path.exists(res):
     time.sleep(0.5)
 time.sleep(1)
 ok = os.path.exists(res)
-subprocess.run(["powershell", "-NoProfile", "-Command",
-                "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | Where-Object { $_.CommandLine -like '*_edge_profile*' } | "
-                "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"], check=False)
-subprocess.run(["taskkill", "/PID", str(srv.pid), "/T", "/F"], capture_output=True)
+stop_tree(edge.pid)  # 自分が起動した Edge(とその子)だけを PID で止める
+stop_tree(srv.pid)
 if ok:
     stim = [json.loads(m) for m in re.findall(r"STIMG (\{.*?\})", open(edge_log, encoding="utf-8", errors="replace").read())]
     d = json.load(open(res, encoding="utf-8"))

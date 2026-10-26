@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TRIAL = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(TRIAL, "common"))
 from common import RESULTS, World, save  # noqa: E402
+from stop import stop_tree  # noqa: E402
 
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
@@ -102,7 +103,9 @@ url = f"http://127.0.0.1:{port}/{page}" + (f"?{query}" if query else "")
 profile = os.path.join(TRIAL, "_edge_profile")
 args = [EDGE, f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
         "--disable-gpu-vsync", "--disable-frame-rate-limit",  # 60fps の上限を外して描画の速さを見る
-        "--window-size=840,720", "--new-window"]
+        "--window-size=840,720", "--new-window",
+        # 窓が他の窓に隠れていると Edge がページを止める(画面ありの回が時間切れになった)ので、止めないようにする
+        "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling"]
 if headless:
     args.append("--headless=new")
 if "--log" in sys.argv:  # ページのコンソールを標準エラーへ(確認用)
@@ -112,9 +115,7 @@ edge = None if "--no-browser" in sys.argv else subprocess.Popen(args + [url])  #
 ok = done.wait(timeout)
 print("result" if ok else "TIMEOUT", name, flush=True)
 # Edge を止める: 専用プロファイルを使っている msedge.exe だけを終了する
-subprocess.run(["powershell", "-NoProfile", "-Command",
-                "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | Where-Object { $_.CommandLine -like '*_edge_profile*' } | "
-                "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"], check=False)
+stop_tree(edge.pid) if edge is not None else None  # 自分が起動した Edge(とその子)だけを PID で止める
 srv.shutdown()
 srv.server_close()
 sys.exit(0 if ok else 3)
