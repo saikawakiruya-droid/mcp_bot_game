@@ -1,0 +1,125 @@
+# prism_garden(ゲームエンジン)
+
+プリズム・ガーデン(ルール v1.0、[docs/rules.md](../../docs/rules.md))のエンジン。Python 3.11 以上の標準ライブラリだけで動き、MCP も観戦画面も知らない。MCP サーバー・観戦画面・練習用ボットの対戦は、これを呼び出して作る。
+
+- 確認した Python: 3.11・3.12・3.14(3.13 はこの PC に無く未確認)
+- 正しさの基準: 試算 `experiments/sim_concepts_a/prism.py`(asymlock 版)。同じ seed・同じ手で同じ結果になることをテストで照合している(`tests/engine/`)
+
+## 置き場所と読み込み
+
+`src/` を `sys.path` に入れるか、`PYTHONPATH=src` で使う(パッケージのインストール設定はまだ無い)。
+
+```python
+from prism_garden import Match, Bot, play_match, play_pair, pair_result, replay, verify_record
+```
+
+## ファイル
+
+| ファイル | 内容 |
+|---|---|
+| `core.py` | ルールの核(状態を持たない関数): 乱数 mulberry32、初期盤、光の追跡、得点、合法手、1ラウンドの解決、同点決着 |
+| `moves.py` | 手の JSON と内部表現の変換、`MoveError` |
+| `views.py` | 盤・光の図、鏡・水晶・ロックの一覧、光の経路、凡例 |
+| `match.py` | `Match`(1試合の状態と進行、観測、preview、結果)、`RULES_SUMMARY`(英語のルールの要約) |
+| `record.py` | 記録の JSON、記録からの再現と照合、保存・読み込み |
+| `bots.py` | 練習用ボット(random・greedy・diff・look・look20) |
+| `play.py` | ボット同士の1試合、2試合1組と組の勝敗 |
+
+## 1試合の進め方(サーバーから使う形)
+
+```python
+m = Match(seed=1234)            # 既定は 15 ラウンド、3回続けて期限切れで不戦敗、両者がそろうと自動で解決
+
+obs = m.observation("red")      # プレイヤー視点の JSON(下記)
+r = m.submit("red", {"action": "place", "cell": "A2", "mirror": "slash"})
+# → {"ok": False, "round": 1, "error": {"code": "protected_cell", "message": "..."}}  手は消費しない。出し直せる
+r = m.submit("red", {"action": "place", "cell": "E4", "mirror": "slash"}, comment="opening")
+# → {"ok": True, "round": 1, "accepted": {...}, "resolved": False}
+r = m.submit("blue", {"action": "flip", "cell": "C3"})
+# → 両者がそろったので解決: {"ok": True, ..., "resolved": True, "result": {ラウンドの結果}}
+
+m.resolve_round()               # 期限切れのとき: 出されていない手を pass(状態 "timeout")として解決する
+m.forfeit("blue", "resigned")   # 切断・投了など
+m.finished, m.round, m.totals, m.result()
+```
+
+- `m.has_submitted(color)`: そのラウンドに手を出したか(サーバーの待ちの判定に使う)
+- `m.validate(move)` / `m.is_legal(move)`: 状態を変えずに検証する。`validate` は `(内部の手, None)` か `(None, {"code","message"})`
+- `m.legal_moves()`: 合法手の全一覧(JSON)。`m.legal_summary()` は短い形
+- `m.preview(color, move, opponent_move=None)`: 状態を変えずにそのラウンドの結果を返す。相手の手を省略すると pass と仮定する
+- `m.spectator_view()`: 観戦用の今の状態(未提出の手は見せない。誰が出したかだけ)
+- 待ち(`wait_for_round` など)・期限・トークンはサーバーの担当。エンジンはスレッドに対して安全ではないので、サーバー側で1試合ごとに排他する
+
+### 手の JSON
+
+```json
+{"action": "place", "cell": "E5", "mirror": "slash"}
+{"action": "flip", "cell": "C3"}
+{"action": "pass"}
+```
+
+`mirror` は `"slash"` / `"backslash"`(`"/"`・`"\\"`・`"L"` も可)。マス名の小文字も可。文字列 `"pass"` だけでもよい。
+
+### 観測(`observation(color)`)の主な項目
+
+| 項目 | 内容 |
+|---|---|
+| `you`, `opponent`, `round`, `max_rounds`, `rounds_left`, `finished`, `you_submitted_this_round` | 進行 |
+| `score`, `score_lead` | 合計点と、自分 − 相手 |
+| `board`, `light` | 見出しつきの図(`"  A B C ..."`, `"1 . . / ..."`)。`\` は使わず `L`。`legend` に凡例 |
+| `mirrors`, `crystals`, `locked_cells`, `protected_cells` | 座標の配列 |
+| `beams` | 発射口ごとの光の経路 `{"port": "red_row5", "enters_at": "A5", "cells": [...], "end": "exit"/"crystal", "end_at": ...}` |
+| `points_if_both_pass` | 今の盤のままの1ラウンドの得点 |
+| `last_round` | 直前のラウンドの両者の手と状態(`applied`/`pass`/`crystal`/`same_flip`/`timeout`)、出来事、断られた回数、得点、相手の一言 |
+| `history` | これまでの手(`"place E4 slash"` の形)と得点 |
+| `legal_moves` | `{"pass": true, "place_cells": [...], "place_mirrors": [...], "flip_cells": [...], "count": n}`(`include_legal_list=True` で全一覧 `all` も) |
+| `result` | 終局後のみ |
+
+大きさは JSON で約 3〜6 KB(手が進んで鏡と光の経路が増えると大きくなる)。
+
+### ラウンドの結果(`history` の1件、記録の `rounds` の1件)
+
+`round`, `moves`(両者の手)、`status`、`events`(水晶化・同時の裏返し)、`rejected`(断られた手と理由)、`comments`、`gained`、`total`、`board`(9本の文字列、記号は `. / L #`)、`light`(`R B W . #`)、`mirrors`、`crystals`、`locked_next`(次のラウンドに裏返せない鏡)、`beams`、`lit`(`red_only`・`blue_only`・`both` のマスの一覧)、`points`。
+
+### 結果(`result()`)
+
+`{"winner": "red"/"blue"/"draw", "decided_by": "total"/"last_round"/"rounds_won"/"draw"/"forfeit", "score": {...}, "rounds_played": n}`。不戦敗なら `forfeit: {"loser", "reason"}` も入る。
+
+## 記録と再現
+
+```python
+rec = m.to_record(players={"red": "alice-bot", "blue": "look"}, meta={"match_id": "..."})
+save_record(rec, "match.json"); rec = load_record("match.json")
+m2 = replay(rec)            # seed と手の列(断られた手・期限切れ・投了を含む)から作り直す
+verify_record(rec)          # 作り直した結果と記録の中身の食い違いの一覧(空なら一致)
+```
+
+記録には `initial`(初期盤の一式)と全ラウンドの結果が入り、観戦画面は記録だけで再生できる。15 ラウンドで約 40 KB。
+
+## 練習用ボット
+
+```python
+bot = Bot("look", rng_seed=1)
+move = bot.choose(m, "blue")          # JSON の手
+g = play_match(seed=7, red="look", blue="diff")
+p = play_pair(seed=7, a="look", b="diff")   # {"winner": "A"/"B"/"draw", "decided_by", "margin_a", "games_won", "games"}
+pair_result(game1.result(), game2.result())  # 1試合目は A が赤、2試合目は A が青
+```
+
+| 名前 | 1手の時間の目安 | 考え方 |
+|---|---|---|
+| `random` | 1 ms 未満 | 合法手から一様に |
+| `greedy` | 数 ms | 相手は pass と仮定し、自分の得点が最大 |
+| `diff` | 数 ms | 相手は pass と仮定し、自分 − 相手が最大 |
+| `look` | 10 ms 前後 | 両者の候補(diff の上位 10 手+pass)の差の表で、最悪の場合が最大の手 |
+| `look20` | 20 ms 前後 | look の候補を 20 手に |
+
+ボットの乱数の種を同じにすると、試算のボットと同じ手を選ぶ(`play_match` の既定の種は試算と同じ 赤 `seed*7919+1`・青 `seed*7919+2`)。公開のサーバーでは、試合ごとに別の種を使うとよい(同じ種だと、同じ盤で毎回同じ手になる)。
+
+## 英語のルールの要約
+
+`RULES_SUMMARY` は MCP のツールの説明などに使える英語の要約(`{rounds}` をラウンド数で置き換える)。総ラウンド数・同じ鏡の同時の裏返し・ロックの「前のラウンド」を明記している。
+
+```python
+RULES_SUMMARY.format(rounds=m.max_rounds)
+```
