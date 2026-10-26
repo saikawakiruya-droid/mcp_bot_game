@@ -48,7 +48,7 @@
 ### 1.3 私の追試(自前の最小シミュレーター)
 
 重要な注意: レビューの `sim_b` は材料の範囲外なので読んでいない。私が仕様どおりに書き直した別の実装で、限られた範囲を確かめた。コードは次にある:
-`C:\Users\SKIRUY~1\AppData\Local\Temp\claude\c--Users-s-kiruya-Desktop-cc-space-AI-Bot-Arena\7e03246c-c4ad-49db-8772-4e75fc0a6ea5\scratchpad\cg_sim\`(`engine.py`、`exp1.py`、`exp2.py`、結果は `out_*.txt`)。
+`experiments/debate_sims/cg_sim/`(`engine.py`、`exp1.py`、`exp2.py`、結果は `out_*.txt`)。
 
 **(a) レビューの数字を再現できたか**(種なし、1ラウンド、予算内の15,444規則)
 

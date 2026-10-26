@@ -1,0 +1,3 @@
+{"X": "fixed", "Y": "br", "once": false, "env": "reuse", "sets": 8, "setwinX": 0.0, "meanmargin": -609.25, "lead2": 1.0, "sec": 22}
+{"X": "fixed", "Y": "pred", "once": false, "env": "reuse", "sets": 8, "setwinX": 0.0, "meanmargin": -202.5, "lead2": 0.875, "sec": 41}
+{"X": "br", "Y": "pred", "once": false, "env": "reuse", "sets": 8, "setwinX": 0.0, "meanmargin": -332.5, "lead2": 1.0, "sec": 57}

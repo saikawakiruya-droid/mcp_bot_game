@@ -1,0 +1,5 @@
+rules 15444
+12 cells: rules that beat B1/S234 on majority of 6 boards: 7  rules that beat it on >=1 board: 40 time 22.9
+  strongest counters: [((1, 3, 4), ()), ((1, 3), (3,)), ((1, 2), ()), ((1, 3), (2,)), ((1, 3), (0,)), ((1, 4), (1, 2)), ((1, 3), (4,)), ((1, 3, 5), ())]
+24 cells: rules that beat B1/S234 on majority of 6 boards: 48  rules that beat it on >=1 board: 144 time 24.3
+  strongest counters: [((2, 3, 4, 6), ()), ((2, 3, 4, 5), ()), ((1, 3, 4), ()), ((2, 3, 4), (4,)), ((2, 3), (3, 4)), ((2, 3, 4), (6,)), ((2, 3, 4), (5,)), ((1, 3), (2,))]

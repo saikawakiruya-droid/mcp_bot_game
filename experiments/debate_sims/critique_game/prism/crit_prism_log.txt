@@ -1,0 +1,1 @@
+{"var": "asymlock", "A": "look", "B": "look20", "pairs": 300, "game_A_win": 0.4666666666666667, "game_draw": 0.02, "game_B_win": 0.5133333333333333, "pair_A_win": 0.36, "pair_draw": 0.09, "pair_B_win": 0.55, "sec": 237}

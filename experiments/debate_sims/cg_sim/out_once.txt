@@ -1,0 +1,13 @@
+variant use-once time 285
+X      Y       setwinX  setdraw  matchdraw(1‹Ç)  meanmargin
+rand   rand    0.50    1.00    0.00           +0
+rand   fixed   0.00    0.00    0.00           -1203
+rand   br      0.00    0.00    0.00           -1324
+rand   pred    0.00    0.00    0.00           -1289
+fixed  fixed   0.50    1.00    1.00           +0
+fixed  br      0.04    0.00    0.00           -199
+fixed  pred    0.04    0.00    0.00           -166
+br     br      0.50    1.00    1.00           +0
+br     pred    0.00    0.00    0.00           -288
+pred   pred    0.50    1.00    1.00           +0
+leader-after-2-of-6 wins match: 0.88 (n=142)
