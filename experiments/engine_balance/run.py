@@ -132,11 +132,9 @@ def main():
     table = summarize(rows)
     meta = {"pairs_per_combo": args.pairs, "seeds": "%d..%d" % (args.seed0, args.seed0 + args.pairs - 1), "procs": procs,
             "elapsed_sec": round(el, 1), "python": sys.version.split()[0]}
-    with open(os.path.join(args.out, "summary.json"), "w", encoding="utf-8", newline="
-") as f:
+    with open(os.path.join(args.out, "summary.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"meta": meta, "table": table}, f, ensure_ascii=False, indent=1)
-    with open(os.path.join(args.out, "summary.md"), "w", encoding="utf-8", newline="
-") as f:
+    with open(os.path.join(args.out, "summary.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(to_markdown(table, meta))
     print(to_markdown(table, meta))
 
