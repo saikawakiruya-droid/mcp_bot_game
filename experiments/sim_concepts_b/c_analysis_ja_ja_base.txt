@@ -1,0 +1,38 @@
+[1] rescoring games played on ja_cc_common with ja_wiki_common (same words, same landmarks/points): winner changes
+  all games: 7203/19600 = 0.367
+  ('greedy', 'probe'): 0.576 (n=800)
+  ('hub', 'probe'): 0.578 (n=800)
+  ('probe', 'spoiler'): 0.560 (n=800)
+  ('lock', 'probe'): 0.436 (n=800)
+  ('lookahead', 'probe'): 0.409 (n=800)
+  ('greedy', 'hub'): 0.573 (n=800)
+  ('greedy', 'spoiler'): 0.615 (n=800)
+  ('greedy', 'lock'): 0.417 (n=800)
+  ('greedy', 'lookahead'): 0.400 (n=800)
+  ('hub', 'spoiler'): 0.620 (n=800)
+  ('hub', 'lock'): 0.370 (n=800)
+  ('hub', 'lookahead'): 0.338 (n=800)
+  ('lock', 'spoiler'): 0.318 (n=800)
+  ('lookahead', 'spoiler'): 0.343 (n=800)
+  ('lock', 'lookahead'): 0.253 (n=800)
+[2] nearest-word agreement ja_cc_common vs ja_wiki_common over 160 landmark candidates (raw cos, legal-ish): top1 same nan, top10 overlap nan
+  海: ja_cc_common=['浜辺', '砂浜', '珊瑚', '貝殻', '外洋'] / ja_wiki_common=[]
+  時計: ja_cc_common=['目覚まし', 'オルゴール', '宝石', '宝飾', 'クロック'] / ja_wiki_common=[]
+  祭り: ja_cc_common=['まつり', '祭典', '祭礼', '盆踊り', '祭事'] / ja_wiki_common=[]
+  病院: ja_cc_common=['医院', '医療', '診療', '獣医', '小児科'] / ja_wiki_common=[]
+  雷: ja_cc_common=['稲妻', '夕立', '吹雪', '火事', '暴風'] / ja_wiki_common=[]
+  約束: ja_cc_common=['取り決め', '公約', '反故', '誓約', '望み'] / ja_wiki_common=[]
+[3] hub analysis on ja_cc_common: vocab mean h=0.522, sd=0.066
+  alpha=0.0: top1 words distinct 160/160; most frequent top1 [('浜辺', 1), ('目覚まし', 1), ('祭典', 1)]; most frequent in top5 [('試み', 3), ('帽子', 3), ('目覚まし', 2)]; mean h of top1 0.567; generalist '音楽' has s>=0.20 on 0.82 of landmarks
+     lowest-h words ['かんじょう', '人中', 'ゲバ', '不知', '日子'] get bonus +0.000
+  alpha=0.5: top1 words distinct 159/160; most frequent top1 [('ドア', 2), ('浜辺', 1), ('目覚まし', 1)]; most frequent in top5 [('ドア', 3), ('目覚まし', 2), ('野菜', 2)]; mean h of top1 0.543; generalist '未来' has s>=0.20 on 0.89 of landmarks
+     lowest-h words ['かんじょう', '人中', 'ゲバ', '不知', '日子'] get bonus +0.105
+  alpha=1.0: top1 words distinct 159/160; most frequent top1 [('ドア', 2), ('紺碧', 1), ('目覚まし', 1)]; most frequent in top5 [('逆鱗', 3), ('目覚まし', 2), ('新幹線', 2)]; mean h of top1 0.505; generalist '日子' has s>=0.20 on 0.99 of landmarks
+     lowest-h words ['かんじょう', '人中', 'ゲバ', '不知', '日子'] get bonus +0.211
+[3] hub analysis on ja_wiki_common: vocab mean h=0.998, sd=0.004
+  alpha=0.0: top1 words distinct 2/160; most frequent top1 [('観衆', 159), ('もの', 1)]; most frequent in top5 [('観衆', 159), ('千里眼', 159), ('発話', 159)]; mean h of top1 0.615; generalist '観衆' has s>=0.20 on 0.99 of landmarks
+     lowest-h words ['観衆', 'インターチェンジ', 'ポールポジション', '平方キロメートル', 'ホームスタジアム'] get bonus +0.000
+  alpha=0.5: top1 words distinct 2/160; most frequent top1 [('観衆', 159), ('もの', 1)]; most frequent in top5 [('観衆', 159), ('千里眼', 159), ('発話', 159)]; mean h of top1 0.615; generalist '観衆' has s>=0.20 on 0.99 of landmarks
+     lowest-h words ['観衆', 'インターチェンジ', 'ポールポジション', '平方キロメートル', 'ホームスタジアム'] get bonus +0.050
+  alpha=1.0: top1 words distinct 2/160; most frequent top1 [('観衆', 159), ('もの', 1)]; most frequent in top5 [('観衆', 159), ('千里眼', 159), ('発話', 159)]; mean h of top1 0.615; generalist '観衆' has s>=0.20 on 0.99 of landmarks
+     lowest-h words ['観衆', 'インターチェンジ', 'ポールポジション', '平方キロメートル', 'ホームスタジアム'] get bonus +0.099

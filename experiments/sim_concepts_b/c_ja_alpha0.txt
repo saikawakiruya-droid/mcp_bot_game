@@ -1,0 +1,29 @@
+table=ja_cc_common intuition=ja_wiki_common alpha=0.0 rule=max sets/ordered pair=60 seeds=3000..3059 games=5880 elapsed=198s
+game: first-mover wins 2906, second 2974, draw 0; equal score (before tiebreak) 0.038
+last ownership change move: mean 9.81, share <=8: 0.280, share <=10: 0.387
+set win rate ROW vs COL (both seatings pooled, draw=0.5)
+              random     probe    greedy       hub   spoiler      lock lookahead    mean
+    random     0.500     0.008     0.000     0.000     0.000     0.000     0.000   0.073
+     probe     0.992     0.500     0.000     0.000     0.000     0.000     0.000   0.213
+    greedy     1.000     1.000     0.500     0.600     0.900     0.000     0.000   0.571
+       hub     1.000     1.000     0.400     0.500     0.700     0.000     0.000   0.514
+   spoiler     1.000     1.000     0.100     0.300     0.500     0.000     0.000   0.414
+      lock     1.000     1.000     1.000     1.000     1.000     0.500     0.467   0.852
+ lookahead     1.000     1.000     1.000     1.000     1.000     0.533     0.500   0.862
+set draw rate
+    random     0.000     0.000     0.000     0.000     0.000     0.000     0.000
+     probe     0.000     0.000     0.000     0.000     0.000     0.000     0.000
+    greedy     0.000     0.000     1.000     0.000     0.000     0.000     0.000
+       hub     0.000     0.000     0.000     1.000     0.000     0.000     0.000
+   spoiler     0.000     0.000     0.000     0.000     1.000     0.000     0.000
+      lock     0.000     0.000     0.000     0.000     0.000     1.000     0.133
+ lookahead     0.000     0.000     0.000     0.000     0.000     0.133     1.000
+mean last-change move per pair (row=seat0)
+    random      9.67      9.09      6.06      6.06      8.82     10.06      9.45
+     probe      8.99      9.89      8.12      8.14      9.27     10.31      9.46
+    greedy      5.97      8.53     12.00     12.00     12.00     11.03     11.03
+       hub      5.97      8.54     12.00     12.00     12.00     11.46     11.46
+   spoiler      8.28      9.25     12.00     12.00     12.00     11.56     11.57
+      lock      9.88     10.47     11.03     11.46     11.56      6.78      6.74
+ lookahead      9.57      9.89     11.03     11.46     11.57      6.74      6.63
+time/move ms {'random': 0.24, 'probe': 8.62, 'greedy': 36.86, 'hub': 35.16, 'spoiler': 36.33, 'lock': 46.29, 'lookahead': 70.32}

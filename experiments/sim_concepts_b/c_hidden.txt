@@ -1,0 +1,7 @@
+hidden-table test: sets per pair=150, seeds 7000..7149, alpha=0.5, rule=max; game first-mover wins/second [885, 915]
+  wiki_p3 vs wiki_p3_top: set win rate 0.227
+  wiki_p10 vs wiki_p3: set win rate 0.860
+  wiki_p10 vs wiki_p3_top: set win rate 0.573
+  cc_p3 vs wiki_p3: set win rate 0.880
+  cc_p3 vs wiki_p10: set win rate 0.667
+  cc_p3 vs wiki_p3_top: set win rate 0.660

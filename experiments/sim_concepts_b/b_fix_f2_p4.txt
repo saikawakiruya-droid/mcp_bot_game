@@ -1,0 +1,21 @@
+variant fix elapsed 203.5
+game-level: first-mover [15120, 14269, 11]  set seats [6846, 6126, 1728]
+moves mean 7.948639455782313 [4.0, 7.0, 14.0] reasons {'guess': 29389, 'final': 11} q used 2.97421768707483
+set win rate of ROW vs COL (both seatings pooled, draw=0.5)
+              random    greedy  gambler2  gambler4     hider      spam lookahead    mean
+    random     0.500     0.455     0.348     0.263     0.519     0.274     0.227   0.369
+    greedy     0.545     0.500     0.407     0.374     0.547     0.400     0.337   0.444
+  gambler2     0.652     0.593     0.500     0.463     0.623     0.457     0.428   0.531
+  gambler4     0.738     0.626     0.537     0.500     0.638     0.492     0.474   0.572
+     hider     0.481     0.453     0.377     0.362     0.500     0.375     0.338   0.412
+      spam     0.726     0.600     0.543     0.507     0.625     0.500     0.500   0.572
+ lookahead     0.773     0.663     0.572     0.526     0.662     0.500     0.500   0.599
+set draw rate per pair
+    random     0.067     0.113     0.097     0.108     0.092     0.085     0.057
+    greedy     0.113     0.153     0.140     0.125     0.140     0.107     0.087
+  gambler2     0.097     0.140     0.140     0.150     0.123     0.123     0.127
+  gambler4     0.108     0.125     0.150     0.170     0.120     0.138     0.128
+     hider     0.092     0.140     0.123     0.120     0.123     0.127     0.090
+      spam     0.085     0.107     0.123     0.138     0.127     0.127     0.160
+ lookahead     0.057     0.087     0.127     0.128     0.090     0.160     0.107
+time/move ms {'random': 0.34, 'greedy': 0.42, 'gambler2': 1.23, 'gambler4': 1.31, 'hider': 2.23, 'spam': 1.12, 'lookahead': 87.07}

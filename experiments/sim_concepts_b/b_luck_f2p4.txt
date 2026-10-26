@@ -1,0 +1,4 @@
+family=2 private=4 bot=greedy seeds=300 reps=40
+seat0 win rate mean 0.489
+share of seeds with p<=0.1 or p>=0.9 (Ÿ”s‚ª‚Ù‚Ú”z‚è‚ÅŒˆ‚Ü‚é) 0.103
+var of p across seeds / total var p(1-p) 0.214

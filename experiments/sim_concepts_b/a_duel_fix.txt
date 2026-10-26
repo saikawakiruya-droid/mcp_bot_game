@@ -1,0 +1,43 @@
+budget=7 A_COST=fix A_NINIT=24 A_SEEDHALF=True rules=9471 sample=405 init seeds=[11, 12, 13, 14] (12 gens, no seeds)
+stage1 draws (exact equal cells) share: 0.067
+stage1 top 15 by win rate (rule, win rate, min margin vs sample)
+  B2/S37  1.000  min margin 12
+  B28/S2  0.998  min margin -12
+  B3/S2345  0.995  min margin -24
+  B3/S234  0.993  min margin -128
+  B3/S1236  0.990  min margin -151
+  B3/S0127  0.988  min margin -201
+  B3/S023  0.985  min margin -221
+  B56/S01237  0.975  min margin -229
+  B/S012368  0.975  min margin -229
+  B5/S012368  0.975  min margin -229
+  B/S0123456  0.975  min margin -229
+  B6/S012348  0.975  min margin -229
+  B8/S012368  0.975  min margin -229
+  B/S01236  0.975  min margin -229
+  B4/S01235  0.965  min margin -250
+named rules: B3/S23=0.589, B36/S23=0.729, B3/S234=0.993, B45678/S8=0.101, B/S0123456=0.975
+intransitive triples among top30 (counted x3): 0
+rules never losing to anyone in sample: 1 B2/S37
+stage2: top20 vs ALL rules (A=top rule; margin summed over 4 inits)
+  B2/S37: loses to 28/9470, draws 3, worst opp ['B2/S23', 'B2/S12', 'B2/S13']
+  B28/S2: loses to 32/9470, draws 3, worst opp ['B2/S23', 'B2/S14', 'B2/S12']
+  B3/S2345: loses to 38/9470, draws 0, worst opp ['B2/S23', 'B2/S12', 'B2/S24']
+  B3/S234: loses to 105/9470, draws 2, worst opp ['B2/S23', 'B2/S14', 'B2/S24']
+  B3/S1236: loses to 111/9470, draws 0, worst opp ['B2/S23', 'B2/S12', 'B2/S14']
+  B3/S0127: loses to 123/9470, draws 1, worst opp ['B2/S23', 'B2/S14', 'B2/S24']
+  B3/S023: loses to 130/9470, draws 3, worst opp ['B2/S23', 'B2/S14', 'B2/S02']
+  B56/S01237: loses to 145/9470, draws 129, worst opp ['B2/S14', 'B2/S13', 'B2/S23']
+  B/S012368: loses to 145/9470, draws 129, worst opp ['B2/S14', 'B2/S13', 'B2/S23']
+  B5/S012368: loses to 145/9470, draws 129, worst opp ['B2/S14', 'B2/S13', 'B2/S23']
+  B/S0123456: loses to 145/9470, draws 129, worst opp ['B2/S14', 'B2/S13', 'B2/S23']
+  B6/S012348: loses to 145/9470, draws 129, worst opp ['B2/S14', 'B2/S13', 'B2/S23']
+  B8/S012368: loses to 145/9470, draws 129, worst opp ['B2/S14', 'B2/S13', 'B2/S23']
+  B/S01236: loses to 145/9470, draws 129, worst opp ['B2/S14', 'B2/S13', 'B2/S23']
+  B4/S01235: loses to 275/9470, draws 0, worst opp ['B2/S23', 'B2/S15', 'B2/S14']
+  B46/S0128: loses to 276/9470, draws 45, worst opp ['B2/S13', 'B2/S23', 'B25/S1']
+  B4/S01236: loses to 323/9470, draws 8, worst opp ['B2/S23', 'B2/S14', 'B2/S15']
+  B38/S014: loses to 335/9470, draws 5, worst opp ['B2/S14', 'B2/S23', 'B2/S02']
+  B7/S012: loses to 338/9470, draws 255, worst opp ['B2/S23', 'B2/S14', 'B2/S02']
+  B58/S01257: loses to 338/9470, draws 255, worst opp ['B2/S23', 'B2/S14', 'B2/S02']
+elapsed 592s

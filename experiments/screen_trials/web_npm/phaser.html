@@ -1,0 +1,33 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>phaser</title><style>body{margin:0;background:#000}</style><script src="/web_common/errlog.js"></script></head>
+<body><script type="module">
+// Phaser 4 の試作。ユニット 1 個 = Rectangle 1 個。Phaser 自身のループは止め、1 フレームずつ game.step() する。
+import * as Phaser from "/node_modules/phaser/dist/phaser.esm.min.js";
+import { run, W, H, CELL, UNIT, COLORS, BG, GRID, css } from "/web_common/bench.js";
+let scene, created;
+const ready = new Promise((r) => (created = r));
+const game = new Phaser.Game({
+  type: Phaser.WEBGL, width: W, height: H, backgroundColor: css(BG), banner: false,
+  render: { preserveDrawingBuffer: true, antialias: false },
+  scene: { create() { scene = this; created(); } },
+});
+__log("module start"); await ready; __log("scene ready");  // game.events の "ready" は待ち始める前に出てしまうことがあった
+game.loop.sleep();
+const grid = scene.add.grid(0, 0, W, H, CELL, CELL, BG, 0, GRID, 1).setOrigin(0);  // Phaser 4 では setOutlineStyle が無く、線の色は引数で渡す
+const hud = scene.add.text(8, 6, "", { fontSize: "18px", color: "#ffffff", fontFamily: "sans-serif" }).setDepth(1);
+let rects = [];
+let t = performance.now();
+run("phaser", {
+  ensure(n) {
+    rects.forEach((r) => r.destroy());
+    rects = Array.from({ length: n }, () => scene.add.rectangle(0, 0, UNIT, UNIT, COLORS[0]).setOrigin(0));
+  },
+  draw(xs, ys, ts, n, text) {
+    for (let i = 0; i < n; i++) { const r = rects[i]; r.x = xs[i]; r.y = ys[i]; r.fillColor = COLORS[ts[i]]; }
+    hud.setText(text);
+    const now = performance.now(); game.step(now, now - t); t = now;
+  },
+  snapshot() { return game.canvas.toDataURL("image/png"); },
+  info() { return { phaser: Phaser.VERSION }; },
+});
+</script></body></html>

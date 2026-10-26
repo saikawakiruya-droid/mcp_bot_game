@@ -1,0 +1,38 @@
+[1] rescoring games played on en_cc_common with en_glove50_common (same words, same landmarks/points): winner changes
+  all games: 1137/5880 = 0.193
+  ('greedy', 'probe'): 0.592 (n=240)
+  ('hub', 'probe'): 0.604 (n=240)
+  ('probe', 'spoiler'): 0.392 (n=240)
+  ('lock', 'probe'): 0.104 (n=240)
+  ('lookahead', 'probe'): 0.117 (n=240)
+  ('greedy', 'hub'): 0.375 (n=240)
+  ('greedy', 'spoiler'): 0.558 (n=240)
+  ('greedy', 'lock'): 0.025 (n=240)
+  ('greedy', 'lookahead'): 0.017 (n=240)
+  ('hub', 'spoiler'): 0.583 (n=240)
+  ('hub', 'lock'): 0.050 (n=240)
+  ('hub', 'lookahead'): 0.075 (n=240)
+  ('lock', 'spoiler'): 0.025 (n=240)
+  ('lookahead', 'spoiler'): 0.017 (n=240)
+  ('lock', 'lookahead'): 0.100 (n=240)
+[2] nearest-word agreement en_cc_common vs en_glove50_common over 160 landmark candidates (raw cos, legal-ish): top1 same 0.019, top10 overlap 0.142
+  ocean: en_cc_common=['seas', 'lagoon', 'beach', 'seawater', 'waters'] / en_glove50_common=['islands', 'coasts', 'lakes', 'water', 'earth']
+  clock: en_cc_common=['ticking', 'timer', 'alarm', 'cuckoo', 'countdown'] / en_glove50_common=['timer', 'device', 'window', 'floor', 'gear']
+  festival: en_cc_common=['festivities', 'extravaganza', 'carnival', 'concerts', 'concert'] / en_glove50_common=['premiere', 'dance', 'celebrations', 'festivities', 'carnival']
+  hospital: en_cc_common=['ambulance', 'clinic', 'nurse', 'inpatient', 'hospice'] / en_glove50_common=['nursing', 'doctors', 'heart', 'nurse', 'ambulance']
+  thunder: en_cc_common=['lightning', 'roar', 'rain', 'storms', 'hail'] / en_glove50_common=['roar', 'rumble', 'lightning', 'fury', 'tornado']
+  promise: en_cc_common=['vow', 'guarantee', 'pledge', 'hopes', 'hope'] / en_glove50_common=[]
+[3] hub analysis on en_cc_common: vocab mean h=0.547, sd=0.070
+  alpha=0.0: top1 words distinct 159/160; most frequent top1 [('sleet', 2), ('seas', 1), ('ticking', 1)]; most frequent in top5 [('guitar', 3), ('sleet', 2), ('sky', 2)]; mean h of top1 0.597; generalist 'life' has s>=0.20 on 0.46 of landmarks
+     lowest-h words ['eds', 'postcode', 'doi', 'mater', 'householder'] get bonus +0.000
+  alpha=0.5: top1 words distinct 158/160; most frequent top1 [('sleet', 2), ('odyssey', 2), ('seas', 1)]; most frequent in top5 [('sleet', 2), ('sky', 2), ('pet', 2)]; mean h of top1 0.574; generalist 'mater' has s>=0.20 on 0.75 of landmarks
+     lowest-h words ['eds', 'postcode', 'doi', 'mater', 'householder'] get bonus +0.121
+  alpha=1.0: top1 words distinct 159/160; most frequent top1 [('sleet', 2), ('gulf', 1), ('ticking', 1)]; most frequent in top5 [('sleet', 2), ('crescent', 2), ('dal', 2)]; mean h of top1 0.540; generalist 'mater' has s>=0.20 on 1.00 of landmarks
+     lowest-h words ['eds', 'postcode', 'doi', 'mater', 'householder'] get bonus +0.241
+[3] hub analysis on en_glove50_common: vocab mean h=0.711, sd=0.073
+  alpha=0.0: top1 words distinct 158/160; most frequent top1 [('literature', 3), ('islands', 1), ('timer', 1)]; most frequent in top5 [('literature', 4), ('water', 3), ('truck', 3)]; mean h of top1 0.780; generalist 'one' has s>=0.20 on 0.95 of landmarks
+     lowest-h words ['dicks', 'mol', 'whit', 'maxim', 'rev'] get bonus +0.000
+  alpha=0.5: top1 words distinct 158/160; most frequent top1 [('gallery', 2), ('contact', 2), ('earth', 1)]; most frequent in top5 [('craft', 3), ('water', 3), ('legacy', 3)]; mean h of top1 0.720; generalist 'small' has s>=0.20 on 0.96 of landmarks
+     lowest-h words ['dicks', 'mol', 'whit', 'maxim', 'rev'] get bonus +0.138
+  alpha=1.0: top1 words distinct 156/160; most frequent top1 [('wilderness', 2), ('straw', 2), ('contact', 2)]; most frequent in top5 [('legacy', 4), ('wilderness', 3), ('straw', 3)]; mean h of top1 0.680; generalist 'sun' has s>=0.20 on 0.99 of landmarks
+     lowest-h words ['dicks', 'mol', 'whit', 'maxim', 'rev'] get bonus +0.276

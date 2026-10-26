@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>pixi</title><style>body{margin:0;background:#000}</style><script src="/web_common/errlog.js"></script></head>
+<body><script type="module">
+// PixiJS v8 の試作。ユニット 1 個 = Sprite 1 個(白い四角を色で染める)。ループは止めて 1 フレームずつ app.render() する。
+import * as PIXI from "/node_modules/pixi.js/dist/pixi.min.mjs";
+import { run, W, H, CELL, UNIT, COLORS, BG, GRID } from "/web_common/bench.js";
+const app = new PIXI.Application();
+await app.init({ width: W, height: H, background: BG, autoStart: false, preference: "webgl", preserveDrawingBuffer: true, antialias: false });
+document.body.appendChild(app.canvas);
+const g = new PIXI.Graphics();
+for (let x = 0; x <= W; x += CELL) g.moveTo(x + 0.5, 0).lineTo(x + 0.5, H);
+for (let y = 0; y <= H; y += CELL) g.moveTo(0, y + 0.5).lineTo(W, y + 0.5);
+g.stroke({ width: 1, color: GRID });
+const units = new PIXI.Container();
+const hud = new PIXI.Text({ text: "", style: { fill: 0xffffff, fontSize: 18, fontFamily: "sans-serif" } });
+hud.position.set(8, 6);
+app.stage.addChild(g, units, hud);
+let sprites = [];
+run("pixi", {
+  ensure(n) {
+    units.removeChildren().forEach((s) => s.destroy());
+    sprites = Array.from({ length: n }, () => { const s = new PIXI.Sprite(PIXI.Texture.WHITE); s.width = s.height = UNIT; units.addChild(s); return s; });
+  },
+  draw(xs, ys, ts, n, text) {
+    for (let i = 0; i < n; i++) { const s = sprites[i]; s.x = xs[i]; s.y = ys[i]; s.tint = COLORS[ts[i]]; }
+    hud.text = text;
+    app.render();
+  },
+  snapshot() { return app.canvas.toDataURL("image/png"); },
+  info() { return { pixi: PIXI.VERSION, renderer: app.renderer.name }; },
+});
+</script></body></html>

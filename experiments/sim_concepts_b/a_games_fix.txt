@@ -1,0 +1,16 @@
+duel=fix A_COST=True A_NINIT=24 A_SEEDHALF=True sets per pair=60 seeds=5000..5059 games=3360 elapsed=450s
+game draws 0.003; color A wins 1657, B wins 1692, draws 11
+leader after round 2 wins the game: 0.919 (n=3311)
+someone at 0 cells within rounds 1-3: 0.430; mean max fill 182/400, share >=380: 0.000
+set win rate ROW vs COL (draw=0.5)
+                  random       b3s23 fixedB1S234    preview3       brute     spoiler      robust    mean
+      random       0.500       0.117       0.000       0.067       0.000       0.000       0.000   0.098
+       b3s23       0.883       0.500       0.000       0.742       0.000       0.000       0.000   0.304
+ fixedB1S234       1.000       1.000       0.500       1.000       0.000       0.000       0.000   0.500
+    preview3       0.933       0.258       0.000       0.500       0.000       0.000       0.000   0.242
+       brute       1.000       1.000       1.000       1.000       0.500       0.917       0.600   0.860
+     spoiler       1.000       1.000       1.000       1.000       0.083       0.500       0.133   0.674
+      robust       1.000       1.000       1.000       1.000       0.400       0.867       0.500   0.824
+set draw rate: random-random:1.00, b3s23-b3s23:1.00, b3s23-preview3:0.02, fixedB1S234-fixedB1S234:1.00, preview3-preview3:1.00, brute-brute:1.00, spoiler-spoiler:1.00, robust-robust:1.00
+time/round ms {'random': 0.2, 'b3s23': 0.7, 'fixedB1S234': 0.8, 'preview3': 7.9, 'brute': 158.4, 'spoiler': 165.9, 'robust': 568.7}
+brute vs brute most used rules: [('B3/S2345', 588), ('B6/S134567', 406), ('B/S234567', 256), ('B28/S2', 76), ('B2/S37', 60), ('B56/S23456', 28), ('B/S0123456', 8), ('B3/S234', 6)]

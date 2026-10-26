@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>canvas</title>
+<style>body{margin:0;background:#000}</style><script src="/web_common/errlog.js"></script></head>
+<body><canvas id="c" width="800" height="600"></canvas>
+<script type="module">
+// 素の HTML/JS(Canvas 2D)の試作。サーバーは Python 標準ライブラリ(web_common/runner.py)。
+import { run, W, H, CELL, UNIT, COLORS, BG, GRID, css } from "/web_common/bench.js";
+const ctx = document.getElementById("c").getContext("2d");
+const grid = new Path2D();
+for (let x = 0; x <= W; x += CELL) { grid.moveTo(x + 0.5, 0); grid.lineTo(x + 0.5, H); }
+for (let y = 0; y <= H; y += CELL) { grid.moveTo(0, y + 0.5); grid.lineTo(W, y + 0.5); }
+const col = COLORS.map(css);
+const renderer = {
+  ensure() {},
+  snapshot() { return document.getElementById("c").toDataURL("image/png"); },
+  draw(xs, ys, ts, n, hud) {
+    ctx.fillStyle = css(BG); ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = css(GRID); ctx.lineWidth = 1; ctx.stroke(grid);
+    for (let t = 0; t < 2; t++) {          // 色ごとにまとめて塗る(fillStyle の切り替えを減らす)
+      ctx.fillStyle = col[t];
+      for (let i = 0; i < n; i++) if (ts[i] === t) ctx.fillRect(xs[i], ys[i], UNIT, UNIT);
+    }
+    ctx.fillStyle = "#fff"; ctx.font = "18px sans-serif"; ctx.fillText(hud, 8, 24);
+  },
+};
+run("canvas", renderer);
+</script></body></html>
