@@ -17,6 +17,7 @@ import os
 import random
 import re
 import secrets
+import unicodedata
 import time
 from dataclasses import dataclass, field
 
@@ -180,7 +181,7 @@ class Arena:
                         s.end_reason = "error"
                         s.ended_at = now
         self._drop_old_finished(now)
-        self._creates.sweep(self.cfg.create_rate_window)   # 空になった鍵を消す(L-4)
+        self._creates.maybe_sweep(self.cfg.create_rate_window)   # 空になった鍵を消す(L-4)。1秒に1回まで
 
     def _tick_series(self, s: Series, now: float) -> None:
         if s.phase == "waiting_for_opponent":
@@ -255,19 +256,25 @@ class Arena:
         return s.changed
 
     # ================================================================ 作成・参加
-    def _check_create_limits(self, key: str, now: float, waiting: bool = False) -> None:
-        """key はバケット(netlimits.Buckets.key)。"""
+    def _check_create_limits(self, key: str, now: float, waiting: bool = False, mode: str | None = None) -> None:
+        """key はバケット(netlimits.Buckets.key)。mode は作る試合の種類("practice" / "pvp")。"""
         lim = self.buckets.limits(key)
         if self._creates.count(key, self.cfg.create_rate_window) >= lim.create_rate_limit:
             raise ArenaError("rate_limited", "too many matches created from your address; try again later")
-        self._check_active_limits(key, waiting=waiting)
+        self._check_active_limits(key, waiting=waiting, mode=mode)
         self._creates.add(key)
 
-    def _check_active_limits(self, key: str, waiting: bool = False) -> None:
+    def _check_active_limits(self, key: str, waiting: bool = False, mode: str | None = None) -> None:
         lim = self.buckets.limits(key)
         active = [s for s in self.series.values() if s.active]
         if len(active) >= self.cfg.max_matches:
             raise ArenaError("server_full", "the server has too many matches in progress; try again later")
+        # 練習試合と対人戦は全体の枠を分ける(片方を埋めても、もう片方は作れる)
+        if mode == "practice" and sum(1 for s in active if s.mode == "practice") >= self.cfg.max_practice_matches:
+            raise ArenaError("server_full", "too many practice matches are in progress; try again later")
+        if mode == "pvp" and sum(1 for s in active if s.mode == "pvp") >= self.cfg.max_pvp_matches:
+            raise ArenaError("server_full", "too many two-player matches are in progress; try again later "
+                                            "or play a practice match")
         mine = sum(1 for s in active if any(pl.ip == key and pl.kind == "mcp" for pl in s.players))
         if mine >= lim.max_matches:
             raise ArenaError("too_many_matches",
@@ -327,7 +334,7 @@ class Arena:
         rounds = self._check_rounds(rounds)
         pname = self._check_name(player_name, "player")
         key = self.buckets.key(ip)
-        self._check_create_limits(key, now)
+        self._check_create_limits(key, now, mode="practice")
         token = secrets.token_urlsafe(24)
         me = Player(name=pname, kind="mcp", ip=key, token_hash=_hash(token))
         botp = Player(name="bot:" + name, kind="bot", bot=Bot(name, rng_seed=self.rng.randrange(2 ** 32)),
@@ -344,7 +351,7 @@ class Arena:
         rounds = self._check_rounds(rounds)
         pname = self._check_name(player_name, "player1")
         key = self.buckets.key(ip)
-        self._check_create_limits(key, now, waiting=True)
+        self._check_create_limits(key, now, waiting=True, mode="pvp")
         token = secrets.token_urlsafe(24)
         invite = secrets.token_urlsafe(16)
         me = Player(name=pname, kind="mcp", ip=key, token_hash=_hash(token))
@@ -501,6 +508,9 @@ class Arena:
                                  "this move_key was already used for game %d round %d; nothing was submitted now. "
                                  "Use a new move_key for each move (for example g%dr%d)."
                                  % (used[0], used[1], s.game_no, cur_round))
+        if (prev is not None and move_key is not None and prev["key"] is None
+                and _same_move(prev["move"], move)):
+            prev["key"] = move_key   # 以後はこの鍵での出し直しも同じ扱い
         if prev is not None and (move_key is not None and prev["key"] == move_key or
                                  move_key is None and _same_move(prev["move"], move)):
             out = {"ok": True, "duplicate": True, "game_number": key_game, "round": round_no,
@@ -636,8 +646,8 @@ class Arena:
             out["match_result"] = self._player_result(s, p)
             # 結果を「あなた」から見た言葉でも返す(player0/player1 の対応を考えなくてよいように)
             w = s.result.get("winner_player") if s.result else None
-            if s.result and s.result.get("decided_by") == "unfinished":
-                out["your_result"] = "unfinished"
+            if s.result and s.result.get("decided_by") in ("unfinished", "cancelled"):
+                out["your_result"] = s.result["decided_by"]
             else:
                 out["your_result"] = "draw" if w is None else ("win" if w == p else "loss")
             out["you_are_player"] = p
@@ -814,10 +824,17 @@ class Arena:
         """スナップショットの JSON 文字列。版(version)が変わったときだけ作り直す(観戦の数で CPU を使わせない)。"""
         c = self._snap_cache.get(s.spectate_id)
         if c is not None and c[0] == s.version:
-            return c[1]
-        text = json.dumps(self.spectator_state(s), ensure_ascii=False, separators=(",", ":"))
+            return self._with_time(c[1])
+        snap = self.spectator_state(s)
+        snap.pop("server_time", None)
+        text = json.dumps(snap, ensure_ascii=False, separators=(",", ":"))
         self._snap_cache[s.spectate_id] = (s.version, text)
-        return text
+        return self._with_time(text)
+
+    @staticmethod
+    def _with_time(body: str) -> str:
+        """作り置きの JSON(オブジェクト)の先頭に、今の server_time を付ける。"""
+        return '{"server_time":"%s",%s' % (_iso(time.time()), body[1:])
 
     def record_json(self, s: Series) -> str:
         c = self._rec_cache.get(s.spectate_id)
@@ -896,16 +913,50 @@ class Arena:
                     yield ": ping\n\n"
 
 
-_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
+# 空白に見える文字(ハングルの埋め字など)。分類は「文字」なので、名指しで消す
+_INVISIBLE_LETTERS = {"\u115f", "\u1160", "\u3164", "\uffa0", "\u2800"}
+_MAX_COMBINING = 3    # 1文字に続けてよい結合文字(アクセント・異体字セレクタなど)の数
+_ZWJ = "\u200d"
 
 
 def clean_comment(text: str | None) -> str | None:
-    """一言: 制御文字・改行・書字方向の制御・ゼロ幅の文字を空白にし、空白をまとめる。HTML としては扱わない。"""
+    """一言を、観戦画面に安全に出せる形にする。HTML としては扱わない(画面は文字として入れる)。
+
+    - 制御文字(Cc)・改行・段落の区切り(Zl・Zp)は空白にする
+    - 書式の文字(Cf: ゼロ幅・書字方向の制御・タグ文字 U+E0000〜E007F・単語結合子・ソフトハイフンなど)、私用(Co)、
+      未割り当て(Cn)、サロゲート(Cs)、空白に見える埋め字は消す。ゼロ幅接合子(ZWJ)だけは、絵文字の間なら残す
+    - 結合文字(Mn・Me)は1文字につき3個まで
+    - 空白をまとめ、280 文字までにする
+    """
     if text is None:
         return None
-    text = _CONTROL_RE.sub(" ", text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text[:280] or None
+    out = []
+    combining = 0
+    chars = list(text)
+    for i, ch in enumerate(chars):
+        cat = unicodedata.category(ch)
+        if cat == "Cc" or cat in ("Zl", "Zp"):
+            out.append(" ")
+            combining = 0
+            continue
+        if ch == _ZWJ:
+            prev_c = out[-1] if out else ""
+            next_c = chars[i + 1] if i + 1 < len(chars) else ""
+            if prev_c and next_c and unicodedata.category(prev_c) in ("So", "Mn") and \
+                    unicodedata.category(next_c) == "So":
+                out.append(ch)
+            continue
+        if cat in ("Cf", "Co", "Cn", "Cs") or ch in _INVISIBLE_LETTERS:
+            continue
+        if cat in ("Mn", "Me"):
+            combining += 1
+            if combining > _MAX_COMBINING or not out or out[-1] == " ":
+                continue
+        else:
+            combining = 0
+        out.append(ch)
+    cleaned = re.sub(r"\s+", " ", "".join(out)).strip()
+    return cleaned[:280] or None
 
 
 def _iso(ts: float) -> str:
