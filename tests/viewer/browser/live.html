@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LIVE CHECK</title>
+<style>body{margin:0;background:#000} iframe{width:1280px;height:720px;border:0}</style>
+</head>
+<body>
+<!-- ライブの観戦ページを iframe で開き、1 秒ごとに状態を console に書く(頭なしのブラウザのログで読む)。
+     ?watch=<観戦 ID>&secs=<秒>&actions=1 で、途中で「1試合目」を開き、L キーでライブに戻る操作も試す。
+     仮のサーバー(tests/viewer/mock_server.py)から開く。PC に実際のキー入力は送らない。 -->
+<iframe id="f" title="観戦ページ"></iframe>
+<script type="module" src="live.js"></script>
+</body>
+</html>
