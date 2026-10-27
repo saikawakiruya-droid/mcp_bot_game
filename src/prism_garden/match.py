@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 
 from . import views
 from .core import (DEFAULT_ROUNDS, PASS, cellname, check_move, decide_winner, init_board,
@@ -424,16 +425,26 @@ def _short(mj: dict) -> str:
     return "place %s %s" % (mj["cell"], mj["mirror"])
 
 
-def _safe_json(x):
-    """断られた手を記録に残すための、JSON にできる形。"""
+def _safe_json(x, depth: int = 0):
+    """断られた手を記録に残すための、厳密な JSON にできる小さな形。
+
+    文字列は 200 文字、dict・list は 10 要素、入れ子は 3 段まで(それより深いものは "...")。
+    NaN・無限大は文字列にする(厳密な JSON とブラウザの JSON.parse で読めるように)。
+    """
     if isinstance(x, str):
         return x[:200]
-    if isinstance(x, (int, float, bool)) or x is None:
+    if isinstance(x, bool) or x is None:
         return x
+    if isinstance(x, int):
+        return x if abs(x) < 2 ** 53 else repr(x)[:40]
+    if isinstance(x, float):
+        return x if math.isfinite(x) else repr(x)
+    if depth >= 3:
+        return "..."
     if isinstance(x, dict):
-        return {str(k)[:40]: _safe_json(v) for k, v in list(x.items())[:10]}
+        return {str(k)[:40]: _safe_json(v, depth + 1) for k, v in list(x.items())[:10]}
     if isinstance(x, (list, tuple)):
-        return [_safe_json(v) for v in list(x)[:10]]
+        return [_safe_json(v, depth + 1) for v in list(x)[:10]]
     return repr(x)[:200]
 
 

@@ -19,10 +19,12 @@ BRIEF_MAX = 40  # エラー文に埋め込む入力の長さの上限
 
 def brief(x) -> str:
     """エラー文に入れるための、短く切った repr。巨大な入力をそのまま返さないため。"""
-    if isinstance(x, (list, dict, tuple, set)) and len(x) > 8:
+    if isinstance(x, (list, dict, tuple, set)):  # 中身は出さない(巨大・深い入れ子の repr を避ける)
         return "<%s of %d items>" % (type(x).__name__, len(x))
     if isinstance(x, str) and len(x) > BRIEF_MAX:
         return repr(x[:BRIEF_MAX]) + "...(%d chars)" % len(x)
+    if not isinstance(x, (str, int, float, bool)) and x is not None:
+        return "<%s>" % type(x).__name__
     r = repr(x)
     return r if len(r) <= BRIEF_MAX else r[:BRIEF_MAX] + "..."
 

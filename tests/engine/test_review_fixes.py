@@ -166,6 +166,28 @@ class TestRoundMeta(unittest.TestCase):
             m.annotate_round(1, x=float("nan"))
 
 
+class TestStrictJsonRecords(unittest.TestCase):
+    """軽微-4・7: NaN が記録に入らない。深い入れ子の入力で RecursionError にならない。"""
+
+    def test_nan_and_deep_nesting(self):
+        deep_list = []
+        for _ in range(5000):
+            deep_list = [deep_list]
+        deep_dict = {}
+        for _ in range(5000):
+            deep_dict = {"a": deep_dict}
+        m = Match(7)
+        for bad in ({"action": float("nan")}, {"action": float("inf")}, float("nan"), deep_list,
+                    {"action": "place", "cell": deep_list, "mirror": "slash"}, deep_dict, {"action": deep_dict},
+                    {"action": "place", "cell": 10 ** 30, "mirror": "slash"}):
+            r = m.submit("red", bad)
+            self.assertFalse(r["ok"])
+        m.submit("red", "pass")
+        m.submit("blue", "pass")
+        s = json.dumps(m.to_record(), allow_nan=False)  # 厳密な JSON にできる
+        self.assertEqual(verify_record(json.loads(s)), [])
+
+
 class TestComments(unittest.TestCase):
     """中-4: 相手の一言は、既定では相手の観測に入れない(観戦と記録だけ)。"""
 
