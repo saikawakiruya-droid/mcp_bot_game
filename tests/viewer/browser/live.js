@@ -47,7 +47,7 @@ const timer = setInterval(() => {
   console.log('[live] ' + state());
   const d = frame.contentDocument;
   if (actions && d && n === Math.round(secs * 0.5)) {
-    const a = d.querySelector('a[href="#game=1"]');
+    const a = d.querySelector('a[href$="#game=1"]');
     console.log('[live] action: open game 1 ' + (a ? 'clicked' : 'no link'));
     if (a) a.click();
   }
