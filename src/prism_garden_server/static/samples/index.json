@@ -1,0 +1,94 @@
+{
+ "samples": [
+  {
+   "file": "single_s1_look20_vs_look.json",
+   "title": "1試合だけの対戦(seed 1)",
+   "players": {
+    "red": "look20",
+    "blue": "look"
+   },
+   "seed": 1,
+   "result": {
+    "winner": "red",
+    "decided_by": "total",
+    "score": {
+     "red": 155,
+     "blue": 143
+    },
+    "rounds_played": 15
+   }
+  },
+  {
+   "file": "single_s2_diff_vs_greedy.json",
+   "title": "1試合だけの対戦(seed 2)",
+   "players": {
+    "red": "diff",
+    "blue": "greedy"
+   },
+   "seed": 2,
+   "result": {
+    "winner": "red",
+    "decided_by": "total",
+    "score": {
+     "red": 323,
+     "blue": 248
+    },
+    "rounds_played": 15
+   }
+  },
+  {
+   "file": "pair_s11_g1.json",
+   "title": "2試合1組の1試合目(seed 11)",
+   "players": {
+    "red": "look",
+    "blue": "diff"
+   },
+   "seed": 11,
+   "result": {
+    "winner": "red",
+    "decided_by": "total",
+    "score": {
+     "red": 365,
+     "blue": 212
+    },
+    "rounds_played": 15
+   }
+  },
+  {
+   "file": "pair_s11_g2.json",
+   "title": "2試合1組の2試合目(seed 11)",
+   "players": {
+    "red": "diff",
+    "blue": "look"
+   },
+   "seed": 11,
+   "result": {
+    "winner": "blue",
+    "decided_by": "total",
+    "score": {
+     "red": 242,
+     "blue": 316
+    },
+    "rounds_played": 15
+   }
+  },
+  {
+   "file": "comments_s3_look_vs_diff.json",
+   "title": "一言つきの試合(seed 3)",
+   "players": {
+    "red": "look",
+    "blue": "diff"
+   },
+   "seed": 3,
+   "result": {
+    "winner": "red",
+    "decided_by": "total",
+    "score": {
+     "red": 305,
+     "blue": 207
+    },
+    "rounds_played": 15
+   }
+  }
+ ]
+}

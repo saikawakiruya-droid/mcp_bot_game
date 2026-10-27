@@ -1,20 +1,119 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prism Garden watch</title>
-<!-- 仮のページ: スナップショットの JSON をそのまま表示する。本物の観戦画面は別の担当が作り、このファイルを置き換える -->
-<style>body{font-family:system-ui,sans-serif;margin:16px;background:#0b1020;color:#e8ecf8}
-pre{white-space:pre-wrap;word-break:break-all;font-size:12px}a{color:#7fd8ff}</style></head>
-<body><p><a href="/">all matches</a> | <a id="rec">record.json</a> | <span id="st">connecting</span></p>
-<pre id="out"></pre>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>プリズム・ガーデン 観戦</title>
 <script>
-const id=location.pathname.split('/').pop();
-const base='/api/matches/'+encodeURIComponent(id);
-document.getElementById('rec').href=base+'/record.json';
-const es=new EventSource(base+'/events');
-es.addEventListener('snapshot',e=>{
-  document.getElementById('out').textContent=JSON.stringify(JSON.parse(e.data),null,1);
-  document.getElementById('st').textContent='live (event '+e.lastEventId+')';
-});
-es.addEventListener('end',()=>{document.getElementById('st').textContent='match over';es.close();});
-es.onerror=()=>{document.getElementById('st').textContent='reconnecting';};
-</script></body></html>
+  // /watch/{id} のようにサーバーの道筋で配られたときは、静的ファイルを /static/ から読む。
+  // watch.html を直接開いたとき(…/watch.html)は、このファイルの隣から読む。
+  (function () {
+    var p = location.pathname;
+    if (!/\.html$/.test(p) && p.indexOf('/static/') < 0) document.write('<base href="/static/">');
+  })();
+</script>
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/watch.css">
+<script type="module" src="js/watch.js"></script>
+</head>
+<body>
+<a class="skip" href="#controls">再生の操作へ移る</a>
+<div class="app" id="app">
+  <header class="top">
+    <div class="pl r">
+      <div class="badge r" aria-hidden="true">▲</div>
+      <div class="who">
+        <div class="nm" id="name-red">赤</div>
+        <div class="meta"><span class="side-label">赤・左から撃つ</span> <span class="sub-state" id="state-red"></span></div>
+      </div>
+      <div class="scorebox">
+        <div class="sc" id="score-red" aria-label="赤の合計点">0</div>
+        <div class="gain">今回 <b id="gain-red">-</b></div>
+      </div>
+    </div>
+    <div class="mid">
+      <div class="title"><span>PRISM GARDEN</span> <span class="pairchip" id="pairchip" hidden></span></div>
+      <div class="round"><span id="round-label">開始前</span> <small id="round-max">/ 15</small></div>
+      <div class="tug" id="tug" role="img" aria-label="優劣のバー">
+        <div class="tr" id="tug-red"></div><div class="tb" id="tug-blue"></div>
+      </div>
+      <div class="lead" id="lead">同点</div>
+      <div class="livebar" id="livebar" hidden></div>
+    </div>
+    <div class="pl b">
+      <div class="scorebox">
+        <div class="sc" id="score-blue" aria-label="青の合計点">0</div>
+        <div class="gain">今回 <b id="gain-blue">-</b></div>
+      </div>
+      <div class="who">
+        <div class="nm" id="name-blue">青</div>
+        <div class="meta"><span class="sub-state" id="state-blue"></span> <span class="side-label">青・右から撃つ</span></div>
+      </div>
+      <div class="badge b" aria-hidden="true">●</div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="stage">
+      <div class="boardwrap">
+        <svg id="board" class="board" viewBox="0 0 680 608" role="img" aria-label="プリズム・ガーデンの盤"></svg>
+        <div class="msg" id="msg" role="status" hidden></div>
+      </div>
+      <div class="controls" id="controls" role="group" aria-label="再生の操作" tabindex="-1">
+        <button type="button" id="btn-first" aria-label="最初へ(Home)" title="最初へ(Home)">⏮</button>
+        <button type="button" id="btn-prev" aria-label="1ラウンド戻す(←)" title="1ラウンド戻す(←)">◀</button>
+        <button type="button" id="btn-play" class="play" aria-label="再生(スペース)" title="再生(スペース)">▶</button>
+        <button type="button" id="btn-next" aria-label="1ラウンド送る(→)" title="1ラウンド送る(→)">▶|</button>
+        <button type="button" id="btn-last" aria-label="最後へ(End)" title="最後へ(End)">⏭</button>
+        <input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="表示するラウンド">
+        <span class="pos" id="pos" aria-hidden="true">0 / 0</span>
+        <label class="speed"><span class="sr-only">再生の速さ</span>
+          <select id="speed" aria-label="再生の速さ">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+        <button type="button" id="btn-live" class="live" hidden aria-label="ライブに戻る(L)" title="ライブに戻る(L)">ライブへ</button>
+      </div>
+    </div>
+
+    <aside class="side" aria-label="試合の情報">
+      <section class="result" id="result" hidden aria-label="結果"></section>
+      <section class="moves-sec">
+        <h2 class="h">直前の手</h2>
+        <div id="moves"><p class="note">まだ手はありません。</p></div>
+        <p class="note" id="roundnote"></p>
+      </section>
+      <section class="comments-sec" id="comments-sec">
+        <h2 class="h">LLM の一言</h2>
+        <div id="comments"><p class="note">このラウンドの一言はありません。</p></div>
+      </section>
+      <section class="pair-sec" id="pair-sec" hidden>
+        <h2 class="h">2試合1組</h2>
+        <div id="pair"></div>
+      </section>
+      <section class="chart-sec">
+        <h2 class="h">ラウンドごとの得点</h2>
+        <svg id="chart" class="chart" viewBox="0 0 300 84" preserveAspectRatio="none" role="img" aria-label="ラウンドごとの得点の推移"></svg>
+      </section>
+      <section class="legend-sec" aria-label="凡例">
+        <div class="legend" id="legend"></div>
+      </section>
+      <details class="listing">
+        <summary>盤の座標の一覧(文字)</summary>
+        <p class="note" id="summary"></p>
+        <dl id="listing"></dl>
+        <p class="note keys">キー操作: スペース = 再生/停止、← → = 1ラウンド戻す/送る、Home / End = 最初/最後、+ − = 速さ、L = ライブに戻る</p>
+      </details>
+      <p class="note samplenote" id="samplenote" hidden></p>
+    </aside>
+  </main>
+
+  <div class="strip" id="strip" aria-hidden="true"></div>
+  <div id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</div>
+</body>
+</html>

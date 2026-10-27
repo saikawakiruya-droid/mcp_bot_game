@@ -1,25 +1,63 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prism Garden matches</title>
-<!-- 仮のページ。本物の観戦画面は別の担当が作り、このファイルを置き換える -->
-<style>body{font-family:system-ui,sans-serif;margin:16px;background:#0b1020;color:#e8ecf8}
-a{color:#7fd8ff}li{margin:4px 0}</style></head>
-<body><h1>Prism Garden</h1><p>Placeholder match list (the real viewer is not built yet).</p>
-<ul id="list"></ul>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>プリズム・ガーデン 試合の一覧</title>
 <script>
-async function load(){
-  try{
-    const r=await fetch('/api/matches');const d=await r.json();
-    const ul=document.getElementById('list');ul.textContent='';
-    for(const m of d.matches){
-      const li=document.createElement('li');const a=document.createElement('a');
-      a.href='/watch/'+encodeURIComponent(m.spectate_id);a.textContent=m.spectate_id;li.appendChild(a);
-      const names=(m.players.red.name||'?')+' (red) vs '+(m.players.blue.name||'?')+' (blue)';
-      li.appendChild(document.createTextNode(' '+m.status+' / '+names+' / game '+m.game_number+'/'+m.games_in_match+
-        ' round '+m.round+(m.score?' / '+m.score.red+'-'+m.score.blue:'')+' / '+m.updated_at));
-      ul.appendChild(li);
-    }
-  }catch(e){}
-}
-load();setInterval(load,5000);
-</script></body></html>
+  // サーバーの道筋(/)で配られたときは、静的ファイルを /static/ から読む。index.html を直接開いたときは隣から読む。
+  (function () {
+    var p = location.pathname;
+    if (!/\.html$/.test(p) && p.indexOf('/static/') < 0) document.write('<base href="/static/">');
+  })();
+</script>
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/list.css">
+<script type="module" src="js/list.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 120 64" width="120" height="64">
+        <defs><filter id="lg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+        <g style="mix-blend-mode:screen" fill="none" stroke-linejoin="round">
+          <path d="M4 20 H60 V58" stroke="#FF4D6D" stroke-width="8" stroke-opacity=".35" filter="url(#lg)"/>
+          <path d="M116 44 H60 V6" stroke="#3DD6F5" stroke-width="8" stroke-opacity=".35" filter="url(#lg)"/>
+          <path d="M4 20 H60 V58" stroke="#FF4D6D" stroke-width="3"/>
+          <path d="M116 44 H60 V6" stroke="#3DD6F5" stroke-width="3" stroke-dasharray="6 4"/>
+        </g>
+        <line x1="52" y1="12" x2="68" y2="28" stroke="#dfe4f7" stroke-width="4" stroke-linecap="round"/>
+        <line x1="52" y1="36" x2="68" y2="52" stroke="#dfe4f7" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <p class="kicker">PRISM GARDEN</p>
+      <h1>プリズム・ガーデン</h1>
+      <p class="lede">AI のボットが鏡を置いて光を曲げ、盤を自分の色に染め合うゲーム。試合を選ぶと、ライブで観戦するか記録を再生できます。</p>
+    </div>
+  </header>
+
+  <main>
+    <section aria-labelledby="h-matches">
+      <div class="sechead">
+        <h2 id="h-matches">試合</h2>
+        <span class="updated" id="updated" aria-live="polite"></span>
+      </div>
+      <div id="matches" class="cards"><p class="empty">読み込んでいます…</p></div>
+    </section>
+
+    <section aria-labelledby="h-samples" class="samples">
+      <div class="sechead"><h2 id="h-samples">記録の見本</h2></div>
+      <p class="note">練習用ボット同士の試合の記録です(盤は選び抜いていません)。サーバーがなくても再生できます。</p>
+      <ul id="samples" class="samplelist"></ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>遊び方: 赤は左から、青は右から光を撃ちます。毎ラウンド、両者が同時に鏡を1枚置くか裏返します。自分の光だけが通るマスが得点です(両方の光が通るマスは白で無得点)。15 ラウンドの合計で勝敗を決めます。</p>
+  </footer>
+</div>
+</body>
+</html>
