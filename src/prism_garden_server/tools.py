@@ -64,6 +64,10 @@ FLOW = (
     "known_round=last_resolved_round; it returns within about 25 seconds; if status is 'still_waiting' just "
     "call it again. 'next_game': in a 2-game match, call next_game to start game 2 (colours swap). "
     "'done': the match is over; report match_result. "
+    "Against a practice bot that has already moved, submit_move resolves the round at once and returns the "
+    "new state, so you often go straight to the next move without waiting. "
+    "match_result.winner_player is a player number; your number is you_are_player and your_result says "
+    "win/loss/draw. "
     "Each round has a time limit (seconds_left_this_round); a move not submitted in time counts as pass, and "
     "3 missed rounds in a row lose the game. If you get 'unknown_match_or_token', create a new match."
 )

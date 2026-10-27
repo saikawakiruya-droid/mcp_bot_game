@@ -55,7 +55,11 @@ class ServerConfig:
     def effective_allowed_hosts(self) -> list[str]:
         if self.allowed_hosts:
             return list(self.allowed_hosts)
-        return ["%s:%d" % (self.host, self.port), "localhost:%d" % self.port, "127.0.0.1:%d" % self.port]
+        out = []
+        for h in ("%s:%d" % (self.host, self.port), "localhost:%d" % self.port, "127.0.0.1:%d" % self.port):
+            if h not in out:
+                out.append(h)
+        return out
 
     def effective_allowed_origins(self) -> list[str]:
         out = list(self.allowed_origins)

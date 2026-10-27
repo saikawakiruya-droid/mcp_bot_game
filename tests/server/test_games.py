@@ -68,6 +68,8 @@ class GamesTest(unittest.IsolatedAsyncioTestCase):
         res = st["match_result"]
         self.assertEqual(res["games"][0]["result"]["rounds_played"], 5)
         self.assertIn(res["winner"], ("tester", "bot:look", "draw"))
+        self.assertEqual(st["you_are_player"], 0)
+        self.assertEqual(st["your_result"], {"tester": "win", "bot:look": "loss", "draw": "draw"}[res["winner"]])
         recs = read_records(self.cfg)
         self.assertEqual(len(recs), 1)
         self.assertEqual(len(recs[0]["games"][0]["rounds"]), 5)

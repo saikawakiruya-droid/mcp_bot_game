@@ -193,6 +193,7 @@ class DeadlineAndIdempotencyTest(unittest.IsolatedAsyncioTestCase):
                 out = await call(c, "resign", match_id=r["match_id"], player_token=r["player_token"])
                 self.assertTrue(out["ok"])
                 self.assertEqual(out["match_result"]["winner"], "bot:look")
+                self.assertEqual(out["your_result"], "loss")
                 self.assertEqual(out["next_action"], "done")
                 again = await call(c, "resign", match_id=r["match_id"], player_token=r["player_token"])
                 self.assertFalse(again["ok"])

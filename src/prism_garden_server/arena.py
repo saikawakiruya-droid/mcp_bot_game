@@ -534,8 +534,9 @@ class Arena:
         self.tick()
         if s.phase != "playing":
             return {"ok": False, "error": {"code": "not_playing", "message": "no game is in progress"}}
-        out = s.game.preview(s.color_of(p), move, opponent_move)
+        out = json.loads(json.dumps(s.game.preview(s.color_of(p), move, opponent_move)))
         out["game_number"] = s.game_no
+        out["seconds_left_this_round"] = round(max(0.0, s.round_opened_at + self.cfg.move_deadline - self.clock()), 1)
         return out
 
     # ---------------------------------------------------------------- 観測
@@ -571,6 +572,13 @@ class Arena:
             out["seconds_left_to_start_next_game"] = round(max(0.0, s.phase_deadline - self.clock()), 1)
         if not s.active:
             out["match_result"] = s.result
+            # 結果を「あなた」から見た言葉でも返す(player0/player1 の対応を考えなくてよいように)
+            w = s.result.get("winner_player") if s.result else None
+            if s.result and s.result.get("decided_by") == "unfinished":
+                out["your_result"] = "unfinished"
+            else:
+                out["your_result"] = "draw" if w is None else ("win" if w == p else "loss")
+            out["you_are_player"] = p
         return out
 
     def state(self, s: Series, p: int) -> dict:
@@ -582,6 +590,8 @@ class Arena:
             out.update(json.loads(json.dumps(g.observation(color))))  # エンジンの dict を切り離す
             out["game_finished"] = out.pop("finished")
             out.pop("round", None)  # current_round と重なるので消す(手番の外では current_round も出さない)
+            if out["game_finished"]:
+                out.pop("points_if_both_pass", None)  # 終わった試合では意味がない
             # 相手の一言は相手に見せない(LLM 同士の指示の注入を防ぐ。観戦と記録にだけ出す)
             if isinstance(out.get("last_round"), dict):
                 out["last_round"].pop("opponent_comment", None)

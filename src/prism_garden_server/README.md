@@ -56,6 +56,8 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 
 `wait_for_update` の `status` は `new_result`・`your_move`・`next_game`・`match_over`・`still_waiting`(何も起きずに時間切れ。同じ引数で呼び直す)。相手が先に手を出していると、自分の `submit_move` でそのラウンドが決着し(`round_resolved_now: true`、`round_result`)、`next_action` は次のラウンドの `submit_move` になる。ラウンドが決着した `submit_move` の応答と、2試合目を始めた `next_game` の応答には、新しい観測の全体が `state` に入る(`get_state` を呼び直さなくてよい)。
 
+終局後は `match_result`(`winner_player` は席の番号。作った側が 0)に加えて、`you_are_player` と `your_result`(`win`・`loss`・`draw`)が入る。`preview` の応答にも `seconds_left_this_round` が入る。
+
 `get_state`・`wait_for_update` の観測は、エンジンの `Match.observation()` に上の項目を足したもの(盤・光・光の経路・鏡・合法手・直前のラウンド・履歴など)。相手の一言(comment)は相手の観測には出さない(LLM 同士の指示の注入を避ける。観戦と記録にだけ出す)。
 
 ### 2試合1組の進み方
