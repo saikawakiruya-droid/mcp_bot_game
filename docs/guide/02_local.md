@@ -91,7 +91,7 @@ python -m pip wheel . --no-deps -w dist
 uvx --from dist/prism_garden-0.1.0-py3-none-any.whl prism-garden-server --help
 ```
 
-印: wheel からの `uvx --from ... prism-garden-server --help` は **[確認済み]**(uv 0.12.19、Python 3.14)。PyPI からは **[未確認: まだ公開していない]**。Windows の管理された PC では、アプリケーション制御が `uvx` の作る実行ファイルを止めることがある([06](06_troubleshooting.md#uvx-や-exe-が止められる-windows-のアプリケーション制御))。
+印: wheel からの `uvx --from ... prism-garden-server --help` は **[確認済み]**(uv 0.12.19、Python 3.14)。PyPI からは **[未確認: まだ公開していない]**。Windows の管理された PC では、アプリケーション制御が `uvx` の作る実行ファイルを止めることがある([06](06_troubleshooting.md#uvx-や-exe-が止められるwindows-のアプリケーション制御))。
 
 ## 6 テストの実行
 
