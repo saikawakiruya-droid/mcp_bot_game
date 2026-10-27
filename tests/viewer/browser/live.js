@@ -3,8 +3,17 @@ const q = new URLSearchParams(location.search);
 const id = q.get('watch') || 'live1';
 const secs = Number(q.get('secs') || 40);
 const actions = q.get('actions') === '1';
-const frame = document.getElementById('f');
-frame.src = '/watch/' + encodeURIComponent(id);
+// 本物のサーバーは CSP で iframe を断るので、?popup=1 なら別のウィンドウで開く(同じオリジンなので中を読める)
+const iframe = document.getElementById('f');
+const url = '/watch/' + encodeURIComponent(id);
+let frame = iframe;
+if (q.get('popup') === '1') {
+  const win = window.open(url, 'watch', 'width=1280,height=720');
+  frame = { get contentDocument() { return win && win.document; }, get contentWindow() { return win; } };
+  iframe.remove();
+} else {
+  iframe.src = url;
+}
 
 const t0 = performance.now();
 const txt = (d, sel) => {
