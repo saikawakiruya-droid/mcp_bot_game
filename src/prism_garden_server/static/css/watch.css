@@ -77,7 +77,9 @@ body { overflow: hidden; }
 .result .sm { font-size: 12.5px; color: var(--sub); }
 .pairtbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 #pair { overflow-x: auto; }
-@media (min-width: 900px) { .pairtbl th, .pairtbl td { white-space: nowrap; } .pairtbl { font-size: 12px; } }
+.pairtbl th, .pairtbl td { white-space: nowrap; }
+.pairtbl td.win { overflow: hidden; text-overflow: ellipsis; max-width: 9em; }
+.pairtbl td.num { font-variant-numeric: tabular-nums; }
 .pairtbl th, .pairtbl td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 500; }
 .pairtbl th { color: var(--sub); font-size: 11px; }
 .pairtbl td.cur { color: var(--ink); font-weight: 700; }

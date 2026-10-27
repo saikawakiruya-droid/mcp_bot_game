@@ -169,9 +169,11 @@ export function updatePair(s, linkFor) {
     box.appendChild(el('p', 'note', `同じ盤で色を入れ替えて2試合。1試合目は ${p.a} が赤、2試合目は ${p.a} が青。2試合の得点差の合計で組の勝ちを決める。`));
   }
   if (p.games.length) {
+    // 列は「試合・得点(赤−青)・勝者」だけにして、1280 幅の右の欄で折れないようにする。
+    // どちらが赤かは上の説明の文と、勝者の印(▲ 赤 / ● 青)で分かる
     const tbl = el('table', 'pairtbl');
     const head = el('tr');
-    for (const t of ['試合', '赤', '青', '結果']) head.appendChild(el('th', null, t));
+    for (const t of ['試合', '得点(赤−青)', '勝者']) head.appendChild(el('th', null, t));
     const thead = el('thead'); thead.appendChild(head); tbl.appendChild(thead);
     const tb = el('tbody');
     for (const g of p.games) {
@@ -181,20 +183,22 @@ export function updatePair(s, linkFor) {
       const first = el('td', g.index === p.index ? 'cur' : null);
       const href = g.index !== p.index && linkFor ? linkFor(g) : null;
       if (href) { const a = el('a', null, `${g.index}試合目`); a.href = href; first.appendChild(a); }
-      else first.textContent = `${g.index}試合目${g.index === p.index ? '(この試合)' : ''}`;
+      else first.textContent = `${g.index}試合目`;
+      if (g.index === p.index) first.setAttribute('aria-current', 'true');
+      first.title = `赤 ${redName || '-'} / 青 ${blueName || '-'}`;
       tr.appendChild(first);
-      tr.appendChild(el('td', null, redName || '-'));
-      tr.appendChild(el('td', null, blueName || '-'));
-      let res = g.status === 'playing' ? '対戦中' : g.status === 'waiting' ? 'これから' : '-';
+      let score = g.status === 'playing' ? '対戦中' : g.status === 'waiting' ? 'これから' : '-';
+      let winner = '-';
       if (g.result && g.result.score) {
+        score = `${g.result.score.red} − ${g.result.score.blue}`;
         const w = g.result.winner;
-        const wn = w === 'red' ? redName : w === 'blue' ? blueName : null;
-        res = `${g.result.score.red} 対 ${g.result.score.blue}${wn ? `(${wn})` : '(引き分け)'}`;
+        winner = w === 'red' ? `${SIDE_MARK.red} ${redName}` : w === 'blue' ? `${SIDE_MARK.blue} ${blueName}` : '引き分け';
       }
       // 先の結果は見せない: この試合の結果は表示中の位置が終局のときだけ、後の試合の結果は出さない
-      if (g.index === p.index && !s.finished) res = s.live ? '対戦中' : '-';
-      if (g.index > p.index && g.result) res = '-';
-      tr.appendChild(el('td', null, res));
+      if (g.index === p.index && !s.finished) { score = s.live ? '対戦中' : '-'; winner = '-'; }
+      if (g.index > p.index && g.result) { score = '-'; winner = '-'; }
+      tr.appendChild(el('td', 'num', score));
+      tr.appendChild(el('td', 'win', winner));
       tb.appendChild(tr);
     }
     tbl.appendChild(tb);
