@@ -47,8 +47,15 @@ const series = {
   snapNames: null, // スナップショットの今の試合の名前
 };
 
+// このページの URL(# の前まで)。/watch/{id} では <base href="/static/"> が入るので、
+// 「#…」だけのリンクは /static/#… を指してしまう。同じページの中のリンクは必ずこれを前に付ける
+function here() { return location.pathname + location.search; }
+
+// HTML に書いた「#…」だけのリンク(スキップリンクなど)を、このページの URL に付け直す
+for (const a of document.querySelectorAll('a[href^="#"]')) a.setAttribute('href', here() + a.getAttribute('href'));
+
 function linkFor(game) {
-  if (series.records[game.index - 1]) return `#game=${game.index}`;
+  if (series.records[game.index - 1]) return `${here()}#game=${game.index}`;
   if (game.spectateId) return '/watch/' + encodeURIComponent(game.spectateId) + (stream ? '?layout=stream' : '');
   if (game.record && recordBase) {
     const u = new URL(game.record, recordBase);
@@ -167,11 +174,12 @@ ctl.scrub.addEventListener('input', () => { player.pause(); player.go(Number(ctl
 
 // 2試合1組の欄の「n試合目」: 同じページの中で試合を切り替える
 document.addEventListener('click', (e) => {
-  const a = e.target.closest && e.target.closest('a[href^="#game="]');
+  const a = e.target.closest && e.target.closest('a[href*="#game="]');
   if (!a) return;
   e.preventDefault();
   player.pause();
-  selectGame(Number(a.getAttribute('href').slice(6)) - 1, {});
+  const href = a.getAttribute('href');
+  selectGame(Number(href.slice(href.indexOf('#game=') + 6)) - 1, {});
 });
 
 document.addEventListener('keydown', (e) => {

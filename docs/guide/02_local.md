@@ -34,9 +34,14 @@ pip install --upgrade pip
 pip install -e .
 ```
 
-入ると、コマンド `prism-garden-server` が使えるようになる(Windows では `.venv\Scripts\prism-garden-server.exe`)。
+入ると、コマンド `prism-garden-server` が使えるようになる。**Windows では、仮想環境を有効にしないとコマンドが見つからない。** 次のどちらかにする。
 
-印: **[確認済み]**(Windows、Python 3.14.6、`pip install .` で mcp 2.3.0・starlette 1.10.0・uvicorn 0.54.0・pydantic 2.14.1 が入った。`-e` なしで確かめた。wheel に観戦ページ `static/*.html` が入ることも確かめた)
+- 有効にする: `.\.venv\Scripts\Activate.ps1`(実行のポリシーで止められたら、次の書き方にする)
+- 仮想環境の exe を直接書く: `.\.venv\Scripts\prism-garden-server.exe`、`.\.venv\Scripts\python.exe`
+
+この手順書の以降のコマンドは、有効にした状態の書き方。有効にしないなら、`prism-garden-server` を `.\.venv\Scripts\prism-garden-server.exe` に、`python` を `.\.venv\Scripts\python.exe` に読み替える。
+
+印: **[確認済み]**(Windows、Python 3.14.6、`pip install .` で mcp 2.3.0・starlette 1.10.0・uvicorn 0.54.0・pydantic 2.14.1 が入った。`-e` なしで確かめた。wheel に観戦画面の `static/` の 20 ファイル(HTML 2・CSS 3・JS 7・見本の記録 6・favicon・README)が入ることも確かめた)
 
 ## 3 起動
 
@@ -54,7 +59,7 @@ prism-garden-server
 
 インストールせずに動かすなら `PYTHONPATH=src python -m prism_garden_server`(PowerShell では `$env:PYTHONPATH="src"; python -m prism_garden_server`)。
 
-印: **[確認済み]**(ポート 8783 で起動し、`/`・`/healthz`・`/api/matches`・`/watch/<id>`・`record.json` が 200、`GET /mcp` は MCP の要求ではないので 400 を返すこと、Python の MCP クライアントで練習試合(2試合1組)を最後まで遊べること、記録の jsonl が書かれること、ログに token が出ないことを確かめた)
+印: **[確認済み]**(ポート 8783 で起動し、`/`・`/healthz`・`/api/matches`・`/watch/<id>`・`record.json` が 200、`GET /mcp` はブラウザなどの MCP でない要求なので 400 か 406(`Accept` が無いと 406)を返すこと、Python の MCP クライアントで練習試合(2試合1組)を最後まで遊べること、記録の jsonl が書かれること、ログに token が出ないことを確かめた)
 
 ## 4 Claude Code からつなぐ
 
@@ -95,14 +100,16 @@ uvx --from dist/prism_garden-0.1.0-py3-none-any.whl prism-garden-server --help
 
 ## 6 テストの実行
 
-リポジトリのルートで、`mcp` 2.3.x を入れた Python で:
+リポジトリのルートで、`mcp` 2.3.x を入れた Python で(Windows で仮想環境を有効にしていないなら `python` を `.\.venv\Scripts\python.exe` に。システムの Python では `mcp` が無いので、サーバーのテストが import で失敗する):
 
 ```
 python -B -m unittest discover -s tests/engine -t tests/engine     # エンジン(74 件)
-python -B -m unittest discover -s tests/server -t tests/server     # サーバー(30 件)
+python -B -m unittest discover -s tests/server -t tests/server     # サーバー(73 件)
+node --test "tests/viewer/*.test.mjs"                              # 観戦画面(30 件。Node.js 20 以上)
 ```
 
-- サーバーのテストのうち `test_http.py` は、127.0.0.1 の空いているポートに本物の uvicorn を立てて確かめる。それ以外(`test_games.py`・`test_safety.py`)は SDK の in-memory のクライアントで、ポートを使わない
+- サーバーのテストのうち、`test_http.py` と、`test_review_fixes.py`・`test_rereview_fixes.py` の一部は、127.0.0.1 の空いているポートに本物の uvicorn を立てて確かめる。それ以外は SDK の in-memory のクライアントで、ポートを使わない
+- 観戦画面のテストは Node.js だけで動き、サーバーも Python も要らない。ブラウザの中での確認(`tests/viewer/browser/`)は `tests/viewer/README.md` を参照
 - 詳しくは `tests/README.md` と各フォルダの README
 
-印: エンジン 74 件と、サーバーの `test_games.py`・`test_safety.py` の 23 件は **[確認済み]**(すべて OK)。`test_http.py` の 7 件は **[未確認: この手順書の作業では、使ってよいポートを 8783 だけに決めていたため走らせていない。サーバーの担当は 30 件すべてを通している(`tests/server/README.md`)]**。
+印: エンジン 74 件・サーバー 73 件・観戦画面 30 件は **[確認済み]**(すべて OK。2026-10-27、Windows、Python 3.14 の仮想環境、Node.js 24)。

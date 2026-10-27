@@ -107,9 +107,14 @@ class HostOriginMiddleware:
 
 
 class LegacySessionLimiter:
-    """古い版(2026-07-28 より前、セッションあり)の MCP クライアントが新しいセッションを作る速さを、IP ごとに制限する。
+    """古い版(2026-07-28 より前、セッションあり)の MCP クライアントのセッションを、バケットごとに制限する。
 
-    新しい版はセッションを使わないので数えない。セッションの寿命は SDK の session_idle_timeout(既定 120 秒)。
+    - 作る速さ: session_rate_limit 本 / session_rate_window 秒。確かめた時点で枠を取り、セッションが
+      できなかったら戻す(同時に送られても上限を超えない)
+    - 生きている数: max_sessions_per_ip 本(共有の範囲は shared_range_max_sessions)。応答の mcp-session-id で
+      足し、DELETE の成功・404(SDK が知らないセッション)で消す。要求が流れている間(GET の SSE を含む)は
+      生きているとみなし、最後の要求の終わりから session_idle_timeout を過ぎたら消す
+    新しい版はセッションを使わないので数えない。
     """
 
     def __init__(self, app, arena: Arena, path: str = "/mcp"):
@@ -117,33 +122,108 @@ class LegacySessionLimiter:
         self.arena = arena
         self.path = path
         self.counter = RateCounter(arena.clock)
+        self.sessions: dict[str, dict] = {}     # session id -> {"key", "last", "open"}
+        self.by_key: dict[str, int] = {}        # バケット -> 生きているセッションの数
+        self._last_sweep = None
+
+    def live_count(self, key: str) -> int:
+        return self.by_key.get(key, 0)
+
+    def _drop(self, sid: str) -> None:
+        info = self.sessions.pop(sid, None)
+        if info is not None:
+            n = self.by_key.get(info["key"], 0) - 1
+            if n <= 0:
+                self.by_key.pop(info["key"], None)
+            else:
+                self.by_key[info["key"]] = n
+
+    def _sweep(self) -> None:
+        now = self.arena.clock()
+        if self._last_sweep is not None and now - self._last_sweep < 1.0:
+            return
+        self._last_sweep = now
+        limit = self.arena.cfg.session_idle_timeout + 5.0
+        for sid, info in list(self.sessions.items()):
+            if info["open"] <= 0 and now - info["last"] > limit:
+                self._drop(sid)
+        self.counter.sweep(self.arena.cfg.session_rate_window)
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope.get("method") != "POST" or scope.get("path") != self.path:
+        if scope["type"] != "http" or scope.get("path") != self.path:
             await self.app(scope, receive, send)
             return
+        self._sweep()
         headers = {k: v for k, v in scope.get("headers", [])}
+        sid_raw = headers.get(b"mcp-session-id")
+        if sid_raw is not None:
+            await self._existing(sid_raw.decode("latin-1"), scope, receive, send)
+            return
         version = headers.get(b"mcp-protocol-version", b"").decode("latin-1").strip()
-        if b"mcp-session-id" in headers or (version and version >= MODERN_PROTOCOL):
+        if scope.get("method") != "POST" or (version and version >= MODERN_PROTOCOL):
             await self.app(scope, receive, send)
             return
         cfg = self.arena.cfg
         key = self.arena.buckets.key(client_ip_from_scope(scope, cfg))
-        limit = self.arena.buckets.limits(key).session_rate_limit
-        self.counter.sweep(cfg.session_rate_window)
-        if not self.counter.allow(key, limit, cfg.session_rate_window, add=False):
+        lim = self.arena.buckets.limits(key)
+        if self.live_count(key) >= lim.max_sessions:
+            log.warning("rejected request: too many live MCP sessions from one address")
+            await PlainTextResponse("Too many open sessions from your address; close one or try again later",
+                                    status_code=429)(scope, receive, send)
+            return
+        # 確かめた時点で枠を取る(同時に送られた要求が、全部この確かめを通らないように)
+        if not self.counter.allow(key, lim.session_rate_limit, cfg.session_rate_window, add=True):
             log.warning("rejected request: too many new MCP sessions from one address")
             await PlainTextResponse("Too many new sessions from your address; try again later",
                                     status_code=429)(scope, receive, send)
             return
+        self.by_key[key] = self.by_key.get(key, 0) + 1   # 生きている数の枠も先に取る
+        made = {"sid": None}
 
         async def send_wrapper(message):
             if message["type"] == "http.response.start":
-                if any(k.lower() == b"mcp-session-id" for k, _ in message.get("headers", [])):
-                    self.counter.add(key)
+                for k, v in message.get("headers", []):
+                    if k.lower() == b"mcp-session-id":
+                        made["sid"] = v.decode("latin-1")
             await send(message)
 
-        await self.app(scope, receive, send_wrapper)
+        try:
+            await self.app(scope, receive, send_wrapper)
+        finally:
+            # 取った枠を、実際にできたセッションに付け替える(できなかったら戻す)
+            n = self.by_key.get(key, 0) - 1
+            if n <= 0:
+                self.by_key.pop(key, None)
+            else:
+                self.by_key[key] = n
+            sid = made["sid"]
+            if sid and sid not in self.sessions:
+                self.sessions[sid] = {"key": key, "last": self.arena.clock(), "open": 0}
+                self.by_key[key] = self.by_key.get(key, 0) + 1
+            elif not sid:
+                self.counter.remove_last(key)
+
+    async def _existing(self, sid: str, scope, receive, send):
+        info = self.sessions.get(sid)
+        status = {"code": None}
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                status["code"] = message.get("status")
+            await send(message)
+
+        if info is not None:
+            info["open"] += 1
+            info["last"] = self.arena.clock()
+        try:
+            await self.app(scope, receive, send_wrapper)
+        finally:
+            if info is not None:
+                info["open"] -= 1
+                info["last"] = self.arena.clock()
+            code = status["code"]
+            if code == 404 or (scope.get("method") == "DELETE" and code is not None and 200 <= code < 300):
+                self._drop(sid)
 
 
 def _json(data, status=200, download: str | None = None) -> Response:
@@ -194,6 +274,30 @@ def _page(name: str) -> Response:
     return Response(body, media_type="text/html; charset=utf-8", headers=headers)
 
 
+NOT_FOUND_HTML = """<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<base href="/static/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/common.css">
+<title>試合が見つかりません - プリズム・ガーデン</title></head>
+<body><main style="max-width:560px;margin:48px auto;padding:0 16px">
+<h1 style="font-size:20px">この試合は見つかりません</h1>
+<p>観戦の ID が違うか、終わってから時間がたって消えた試合です(終わった試合は1時間ほどで消えます)。</p>
+<p><a href="/">試合の一覧へ戻る</a></p>
+</main></body></html>
+"""
+
+
+def _not_found_page() -> Response:
+    headers = dict(SECURITY_HEADERS)
+    headers["Content-Security-Policy"] = PAGE_CSP
+    headers["Cache-Control"] = "no-store"
+    return Response(NOT_FOUND_HTML.encode("utf-8"), status_code=404, media_type="text/html; charset=utf-8",
+                    headers=headers)
+
+
 def add_routes(mcp, arena: Arena) -> None:
     """MCPServer に観戦の経路を足す(同じ Starlette のアプリに載る)。"""
     cfg = arena.cfg
@@ -205,7 +309,7 @@ def add_routes(mcp, arena: Arena) -> None:
     def rate_limited(request: Request) -> Response | None:
         """観戦の API の要求の回数を IP ごとに制限する(作り置きでも、際限なく呼ばせない)。"""
         key = arena.buckets.key(ip_of(request))
-        api_counter.sweep(cfg.spectator_rate_window)
+        api_counter.maybe_sweep(cfg.spectator_rate_window)   # 全部の鍵を回るのは1秒に1回まで(N-1)
         if not api_counter.allow(key, cfg.spectator_rate_limit, cfg.spectator_rate_window):
             return _json({"error": "too many requests; slow down"}, status=429)
         return None
@@ -217,8 +321,12 @@ def add_routes(mcp, arena: Arena) -> None:
     @mcp.custom_route("/watch/{spectate_id}", methods=["GET"])
     async def watch(request: Request) -> Response:
         if arena.get_series(request.path_params["spectate_id"]) is None:
-            return PlainTextResponse("match not found", status_code=404, headers=SECURITY_HEADERS)
+            return _not_found_page()   # 一覧へのリンクのあるページ
         return _page("watch.html")
+
+    @mcp.custom_route("/favicon.ico", methods=["GET"])
+    async def favicon(request: Request) -> Response:
+        return _static("favicon.svg")
 
     @mcp.custom_route("/static/{name:path}", methods=["GET"])
     async def static(request: Request) -> Response:

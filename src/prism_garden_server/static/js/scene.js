@@ -200,6 +200,26 @@ export function resultText(result, names) {
   return { winner: result.winner, headline, score, how };
 }
 
+/**
+ * 終局の大きな札と上の帯の文字。終わった2試合1組(最後の試合の終局を表示中)なら組の勝者、
+ * それ以外はその試合の勝者。終局でなければ null。
+ * 返り値: { kind: 'pair' | 'game', headline, sub, side: 'red' | 'blue' | null }
+ */
+export function finalBanner(s) {
+  if (!s || !s.result) return null;
+  const p = s.pair;
+  if (p && p.result && s.finished && p.index === p.of) {
+    const m = p.result.margin;
+    const how = p.result.decidedBy === 'margin' && m !== null && m !== undefined ? `2試合の得点差 ${Math.abs(m)}`
+      : p.result.decidedBy === 'games_won' ? '得点差が同じで、勝った試合の数'
+      : p.result.decidedBy === 'forfeit' ? '不戦敗' : '';
+    const sub = [how, `${p.index}試合目は ${s.result.headline}(${s.result.score})`].filter(Boolean).join('・');
+    return { kind: 'pair', headline: p.result.text, sub, side: null };
+  }
+  const side = s.result.winner === 'red' || s.result.winner === 'blue' ? s.result.winner : null;
+  return { kind: 'game', headline: s.result.headline, sub: `${s.result.score}・${s.result.how}`, side };
+}
+
 export function leadText(red, blue, names) {
   const d = red - blue;
   if (d === 0) return '同点';

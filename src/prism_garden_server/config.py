@@ -50,9 +50,11 @@ class ServerConfig:
     create_rate_window: float = 600.0  # 上の回数を数える時間の幅(秒)
     max_spectators: int = 100          # 観戦の SSE の同時接続数(全体)
     max_spectators_per_ip: int = 10    # 同(IP ごと)
+    max_practice_matches: int = 35     # 練習試合の数(全体)。対人戦と枠を分ける
+    max_pvp_matches: int = 15          # 対人戦の数(全体。相手待ちを含む)
     max_waiting_matches: int = 10      # 相手待ちの対人戦の数(全体)
     max_waiting_per_ip: int = 1        # 同(IP ごと)
-    ipv6_prefix: int = 64              # IPv6 はこの長さの範囲ごとに数える
+    ipv6_prefix: int = 56              # IPv6 はこの長さの範囲ごとに数える(家庭の回線は /56 か /48 が多い)
     spectator_rate_limit: int = 120    # 観戦の HTTP の要求の回数(IP ごと)
     spectator_rate_window: float = 60.0
     # 多くの利用者が同じ IP の範囲から来る場合(claude.ai のコネクタなど)の、範囲ごとの大きな枠
@@ -62,10 +64,12 @@ class ServerConfig:
     shared_range_create_rate_limit: int = 100
     shared_range_max_spectators: int = 50
     shared_range_session_rate_limit: int = 300
+    shared_range_max_sessions: int = 100
     # 古い版(セッションあり)の MCP クライアントのセッション
     session_idle_timeout: float = 120.0  # 使われないセッションを閉じるまでの秒数(待ちは 25 秒以下)
     max_sessions: int = 200              # 同時のセッションの数(全体)
     session_rate_limit: int = 30         # IP ごとの新しいセッションの数
+    max_sessions_per_ip: int = 10        # IP ごとの生きているセッションの数
     session_rate_window: float = 600.0
     max_body_bytes: int = 65536        # MCP の要求の本文の上限
     deny_same_ip_join: bool = False    # 作成者と同じ IP からの参加を断るか(手元の試験では切る)
@@ -113,12 +117,18 @@ class ServerConfig:
                      "max_spectators_per_ip", "max_finished_kept", "max_waiting_matches", "max_waiting_per_ip",
                      "spectator_rate_limit", "shared_range_max_matches", "shared_range_max_waiting",
                      "shared_range_create_rate_limit", "shared_range_max_spectators",
-                     "shared_range_session_rate_limit", "max_sessions", "session_rate_limit"):
+                     "shared_range_session_rate_limit", "max_sessions", "session_rate_limit",
+                     "max_practice_matches", "max_pvp_matches", "max_sessions_per_ip", "shared_range_max_sessions"):
             if getattr(self, name) < 1:
                 raise ValueError("%s must be at least 1" % name)
-        if self.proxy_headers and self.forwarded_allow_ips.strip() == "*":
-            raise ValueError("forwarded_allow_ips='*' makes uvicorn trust the leftmost X-Forwarded-For entry, which "
-                             "clients can forge; set client_ip_header (e.g. Fly-Client-IP) or list the proxy's IPs")
+        fwd = [x.strip() for x in self.forwarded_allow_ips.split(",") if x.strip()]
+        if self.proxy_headers and any(x == "*" or x.endswith("/0") for x in fwd):
+            raise ValueError("forwarded_allow_ips '*' (or a /0 range) makes uvicorn trust the leftmost "
+                             "X-Forwarded-For entry, which clients can forge; set client_ip_header "
+                             "(e.g. Fly-Client-IP) or list the proxy's IPs")
+        if self.client_ip_header.strip().lower() in ("x-forwarded-for", "forwarded", "x-real-ip"):
+            raise ValueError("client_ip_header must be a header the proxy overwrites (e.g. Fly-Client-IP, "
+                             "CF-Connecting-IP); %r can be written by clients" % self.client_ip_header)
         if not (8 <= self.ipv6_prefix <= 128):
             raise ValueError("ipv6_prefix must be 8..128")
         if self.session_idle_timeout <= self.wait_max:
@@ -126,14 +136,72 @@ class ServerConfig:
         import ipaddress
         for r in self.shared_ranges:
             try:
-                ipaddress.ip_network(r, strict=False)
+                net = ipaddress.ip_network(r, strict=False)
             except ValueError:
                 raise ValueError("shared_ranges: not an IP range: %r" % r) from None
+            if net.prefixlen < (16 if net.version == 4 else 32):
+                raise ValueError("shared_ranges: %r is too wide (IPv4 needs /16 or longer, IPv6 /32 or longer)" % r)
         import re
+        for h in list(self.allowed_hosts) + list(self.allowed_origins):
+            if "*." in h and not re.search(r"\*\.[A-Za-z0-9-]+\.[A-Za-z0-9.-]+", h):
+                raise ValueError("%r is too wide: a wildcard needs at least two labels after '*.' "
+                                 "(e.g. *.example.com)" % h)
         for h in self.allowed_hosts:
             if not re.fullmatch(r"(\*\.)?[A-Za-z0-9.-]+(:([0-9]{1,5}|\*))?|\[[0-9A-Fa-f:.]+\](:([0-9]{1,5}|\*))?", h):
                 raise ValueError("allowed_hosts: bad entry %r" % h)
 
+
+# --help に出す説明(英語)。既定値と環境変数の名前は自動で足す
+HELP = {
+    "host": "address to listen on (keep 127.0.0.1 unless behind a proxy or in a container)",
+    "port": "port to listen on (PORT is also read when PRISM_PORT is not set)",
+    "allowed_hosts": "allowed Host headers: example.com, example.com:* (any port), *.example.com (subdomains)",
+    "allowed_origins": "extra allowed Origin headers (the allowed hosts' http/https origins are always allowed)",
+    "public_url": "public base URL used for watch_url (e.g. https://play.example.com)",
+    "client_ip_header": "header the proxy overwrites with the client IP (Fly-Client-IP, CF-Connecting-IP); "
+                        "empty = use the direct peer",
+    "proxy_headers": "let uvicorn read X-Forwarded-For (normally keep false and use --client-ip-header)",
+    "forwarded_allow_ips": "proxy IPs trusted for X-Forwarded-For when --proxy-headers is true ('*' is refused)",
+    "move_deadline": "seconds per round; a missing move counts as pass",
+    "wait_max": "maximum seconds one wait_for_update call waits (keep under 60)",
+    "max_rounds": "maximum (and default) rounds per game, 1-15",
+    "bot_delay_min": "practice bot: minimum seconds before it moves",
+    "bot_delay_max": "practice bot: maximum seconds before it moves",
+    "tick_interval": "seconds between checks of deadlines, TTLs and bot moves",
+    "idle_ttl": "seconds without a move before a match in progress is closed",
+    "unjoined_ttl": "seconds a two-player match waits for the opponent to join",
+    "finished_retention": "seconds a finished match stays in memory for spectators",
+    "max_finished_kept": "maximum number of finished matches kept in memory",
+    "max_matches": "maximum matches in progress (all kinds)",
+    "max_matches_per_ip": "maximum matches in progress per IP (IPv6 per --ipv6-prefix)",
+    "create_rate_limit": "matches one IP may create per --create-rate-window",
+    "create_rate_window": "window in seconds for --create-rate-limit",
+    "max_spectators": "maximum spectator SSE connections",
+    "max_spectators_per_ip": "maximum spectator SSE connections per IP",
+    "max_practice_matches": "maximum practice matches in progress (separate pool)",
+    "max_pvp_matches": "maximum two-player matches in progress, including waiting ones (separate pool)",
+    "max_waiting_matches": "maximum two-player matches waiting for an opponent",
+    "max_waiting_per_ip": "maximum waiting two-player matches per IP",
+    "ipv6_prefix": "IPv6 addresses are counted per prefix of this length",
+    "spectator_rate_limit": "spectator API requests per IP per --spectator-rate-window",
+    "spectator_rate_window": "window in seconds for --spectator-rate-limit",
+    "shared_ranges": "IP ranges counted as one large bucket (e.g. claude.ai: 160.79.104.0/21)",
+    "shared_range_max_matches": "shared range: maximum matches in progress",
+    "shared_range_max_waiting": "shared range: maximum waiting two-player matches",
+    "shared_range_create_rate_limit": "shared range: matches created per --create-rate-window",
+    "shared_range_max_spectators": "shared range: maximum spectator SSE connections",
+    "shared_range_session_rate_limit": "shared range: new legacy MCP sessions per --session-rate-window",
+    "shared_range_max_sessions": "shared range: maximum live legacy MCP sessions",
+    "session_idle_timeout": "seconds an idle legacy (pre-2026-07-28) MCP session lives",
+    "max_sessions": "maximum live legacy MCP sessions in total",
+    "session_rate_limit": "new legacy MCP sessions per IP per --session-rate-window",
+    "max_sessions_per_ip": "maximum live legacy MCP sessions per IP",
+    "session_rate_window": "window in seconds for the session rate limits",
+    "max_body_bytes": "maximum MCP request body size in bytes",
+    "deny_same_ip_join": "refuse joins from the creator's IP (breaks players sharing one IP, e.g. claude.ai)",
+    "records_dir": "folder where finished matches are appended (one JSONL file per UTC day)",
+    "log_level": "log level (debug never prints tokens)",
+}
 
 def _convert(kind, raw: str):
     if kind is bool:
@@ -176,18 +244,23 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="prism-garden-server",
         description="Prism Garden MCP server (Streamable HTTP at /mcp, spectator pages at /).")
+    defaults = ServerConfig()
     for f in fields(ServerConfig):
         kind = _kind(f)
         opt = "--" + f.name.replace("_", "-")
         env = ENV_PREFIX + f.name.upper()
+        d = getattr(defaults, f.name)
+        shown = ",".join(d) if isinstance(d, list) else d
+        text = "%s (default: %s; env %s)" % (HELP.get(f.name, ""), shown if shown != "" else "empty", env)
+        text = text.replace("%", "%%")
         if kind is bool:
             p.add_argument(opt, dest=f.name, default=None, type=lambda s: _convert(bool, s),
-                           metavar="true|false", help="env %s" % env)
+                           metavar="true|false", help=text)
         elif kind == "list":
             p.add_argument(opt, dest=f.name, default=None, type=lambda s: _convert("list", s),
-                           metavar="A,B", help="comma separated; env %s" % env)
+                           metavar="A,B", help=text + " comma separated")
         else:
-            p.add_argument(opt, dest=f.name, default=None, type=kind, help="env %s" % env)
+            p.add_argument(opt, dest=f.name, default=None, type=kind, help=text)
     return p
 
 

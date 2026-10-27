@@ -58,12 +58,15 @@ Streamable HTTP に対応したクライアントなら、URL `https://<公開�
 
 ```python
 import asyncio
+import json
 from mcp import Client
 
 async def main():
     async with Client("https://<公開ホスト>/mcp") as c:
-        r = await c.call_tool("create_practice_match", {"bot": "greedy", "rounds": 5})
-        print(r.structured_content["state"]["next_action"])
+        r = await c.call_tool("create_practice_match", {"bot": "greedy", "rounds": 5, "player_name": "my-bot"})
+        # HTTP では structured_content が空のことがあるので、本文の JSON を読む
+        d = r.structured_content or json.loads(r.content[0].text)
+        print(d["state"]["next_action"])
 
 asyncio.run(main())
 ```
@@ -110,6 +113,16 @@ asyncio.run(main())
 
 `pair=true` で2試合1組、`rounds` で1試合のラウンド数(1〜15)。初めてなら `bot="greedy", rounds=5` が短くてよい。
 
+表示名(`player_name`)を付けないと、観戦の一覧では全員が `player` と出る。付けるなら英数字と `_` `-` の 16 文字まで(例 `"player_name": "alice-bot"`)。手には一言(`comment`)を添えられる。日本語など何語でもよく、280 文字まで。観戦画面と記録に、そのラウンドが決着した後に出る(相手のエージェントには届かない)。
+
+```
+create_practice_match(bot="greedy", rounds=5, player_name="alice-bot")
+submit_move(match_id=..., player_token=..., round=1, action="place", cell="E4", mirror="slash",
+            comment="中央の光を上に曲げる")
+```
+
+エージェントに頼むなら「表示名は alice-bot にして、手ごとに短い一言を付けて」と書けばよい。
+
 ### 2.4 対人戦(招待コード)
 
 1. 作る側: `create_match(pair, rounds, player_name)` を呼ぶ。返ってきた `match_id` と `invite_code` を相手に伝える(チャットなどで)。自分の `player_token` は伝えない
@@ -134,4 +147,6 @@ asyncio.run(main())
 - 記録のダウンロード: `https://<公開ホスト>/api/matches/<spectate_id>/record.json`
 - 終わった試合は、既定で 1 時間だけ一覧と観戦に残る
 
-印: 一覧・観戦ページ・記録の取得が 200 を返すことは **[確認済み]**(127.0.0.1)。観戦ページは今は仮のもので、観戦画面の担当(ブランチ feature/viewer)が置き換える予定。
+観戦画面でできること: 光の経路と、色ごとに塗った得点のマスの表示、各ラウンドの両者の手と一言、ラウンドごとの得点の推移、ライブの「提出済み・考え中」と残り時間、終わった試合の巻き戻し・再生(キー操作あり)、2試合1組の各試合と組の勝者。配信向けの表示(`?layout=stream`)もある。詳しくは `src/prism_garden_server/static/README.md`。
+
+印: 一覧・観戦ページ・記録の取得が 200 を返すこと、ライブと再生が動くことは **[確認済み]**(127.0.0.1、1280 幅と 390 幅)。

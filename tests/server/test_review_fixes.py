@@ -44,14 +44,14 @@ def raw(port, method, path, headers=None, body=None, host=None):
 # ---------------------------------------------------------------- 重大
 class IpBucketTest(unittest.TestCase):
     def test_s1_ipv6_is_counted_per_64_and_mapped_ipv4_is_ipv4(self):
-        b = Buckets(ServerConfig())
+        b = Buckets(ServerConfig(ipv6_prefix=64))
         self.assertEqual(b.key("2001:db8:1:2::1"), b.key("2001:db8:1:2:ffff:ffff:ffff:ffff"))
         self.assertNotEqual(b.key("2001:db8:1:2::1"), b.key("2001:db8:1:3::1"))
         self.assertEqual(b.key("::ffff:203.0.113.9"), "203.0.113.9")
         self.assertEqual(b.key("203.0.113.9"), "203.0.113.9")
 
     def test_s1_rotating_ipv6_addresses_hit_the_per_ip_limit(self):
-        arena = Arena(fast_config(max_matches_per_ip=3, max_waiting_per_ip=1, create_rate_limit=100))
+        arena = Arena(fast_config(max_matches_per_ip=3, max_waiting_per_ip=1, create_rate_limit=100, ipv6_prefix=64))
         arena.create_practice("2001:db8:1:2::1")
         arena.create_practice("2001:db8:1:2::2")
         arena.create_practice("2001:db8:1:2::3")
@@ -228,12 +228,16 @@ class GameplayFixesTest(unittest.IsolatedAsyncioTestCase):
             r = await call(c, "create_practice_match", rounds=2)
             s = self.arena.series[r["match_id"]]
             a1 = self.arena.spectator_json(s)
-            self.assertIs(a1, self.arena.spectator_json(s))
+            body1 = self.arena._snap_cache[s.spectate_id][1]
+            self.arena.spectator_json(s)
+            self.assertIs(body1, self.arena._snap_cache[s.spectate_id][1])   # 本体は作り直さない
             r1 = self.arena.record_json(s)
             self.assertIs(r1, self.arena.record_json(s))
             await call(c, "submit_move", match_id=r["match_id"], player_token=r["player_token"], round=1,
                        action="pass")
-            self.assertIsNot(a1, self.arena.spectator_json(s))
+            self.arena.spectator_json(s)
+            self.assertIsNot(body1, self.arena._snap_cache[s.spectate_id][1])
+            self.assertNotEqual(json.loads(a1)["version"], s.version)
             self.assertEqual(json.loads(self.arena.spectator_json(s))["version"], s.version)
 
     async def test_comment_allows_unicode_and_strips_controls(self):
@@ -284,7 +288,7 @@ class MinorFixesTest(unittest.TestCase):
         self.assertEqual(s.result["decided_by"], "cancelled")
         self.assertIsNone(s.result["winner_player"])
         self.assertIsNone(s.result["winner"])
-        self.assertEqual(out["your_result"], "draw")
+        self.assertEqual(out["your_result"], "cancelled")   # 再レビュー N-9 (a)
 
     def test_l4_create_log_keys_are_swept(self):
         clock = FakeClock()

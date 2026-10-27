@@ -75,14 +75,14 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 | 識別子 | `match_id`(席の操作に使う)・`invite_code`(参加の鍵、1回きり)・`player_token`(席の鍵)・`spectate_id`(観戦用。match_id とも別)。どれも `secrets.token_urlsafe` |
 | 秘密の扱い | token と招待コードは SHA-256 だけを持ち、`secrets.compare_digest` で比べる。ログ・記録・観戦の応答に平文を出さない(試験で DEBUG のログまで確かめた)。エラーは「match_id か token が違う」とだけ言い、どちらかを言わない |
 | 席の乗っ取り | 観戦の API は `spectate_id` でしか引けず、`match_id` も招待コードも出さない。同じ token で両方の席は取れない(`join_match` に自分の token を渡すと断る)。認証がないので、同じ人が別の接続で両方の席を取ることは完全には防げない。`--deny-same-ip-join true` で作成者と同じ IP の参加を断れる(手元の試験では切っておく) |
-| 利用者の IP と数える単位 | IP は直接の接続元か、`client_ip_header` で指定したヘッダー(プロキシが上書きするもの)。IPv4 はアドレスごと、IPv6 は `/64`(`ipv6_prefix`)ごと、IPv4 射影アドレスは IPv4 として数える。`shared_ranges`(例 claude.ai の送信元 `160.79.104.0/21`)に入る IP は、範囲全体で1つの大きな枠(`shared_range_*`)で数える |
+| 利用者の IP と数える単位 | IP は直接の接続元か、`client_ip_header` で指定したヘッダー(プロキシが上書きするもの)。IPv4 はアドレスごと、IPv6 は `/56`(`ipv6_prefix`)ごと、IPv4 射影アドレスは IPv4 として数える。信頼するヘッダーが複数・カンマ区切りなら最後の値を使う。`client_ip_header` に `X-Forwarded-For`・`Forwarded`・`X-Real-IP` を、`forwarded_allow_ips` に `*`・`/0` を指定すると起動時に断る。`shared_ranges`(例 claude.ai の送信元 `160.79.104.0/21`)に入る IP は、範囲全体で1つの大きな枠(`shared_range_*`)で数える。広すぎる範囲(IPv4 /16 未満、IPv6 /32 未満)は断る |
 | 作成のレート | IP ごとに `create_rate_limit` 回 / `create_rate_window` 秒(既定 10 回 / 600 秒) |
-| 同時の試合数 | 全体 `max_matches`(50)、IP ごと `max_matches_per_ip`(3。参加した側も数える)。相手待ちの対人戦は別に、全体 `max_waiting_matches`(10)、IP ごと `max_waiting_per_ip`(1) |
-| 古い版のセッション | 2026-07-28 より前の版(セッションあり)の MCP クライアントは、セッションの寿命を `session_idle_timeout`(120 秒)、全体 `max_sessions`(200)、IP ごとの新しいセッションを `session_rate_limit` 本 / `session_rate_window` 秒(30 / 600)まで(超えると 429)。新しい版はセッションを使わないので数えない |
+| 同時の試合数 | 全体 `max_matches`(50)、IP ごと `max_matches_per_ip`(3。参加した側も数える)。練習試合と対人戦は全体の枠を分ける(`max_practice_matches` 35、`max_pvp_matches` 15)。相手待ちの対人戦は別に、全体 `max_waiting_matches`(10)、IP ごと `max_waiting_per_ip`(1) |
+| 古い版のセッション | 2026-07-28 より前の版(セッションあり)の MCP クライアントは、セッションの寿命を `session_idle_timeout`(120 秒)、全体 `max_sessions`(200)、IP ごとの新しいセッションを `session_rate_limit` 本 / `session_rate_window` 秒(30 / 600)まで、生きているセッションを `max_sessions_per_ip`(10)本まで(超えると 429)。作る速さの枠は確かめた時点で取る(同時に送られても超えない)。生きているセッションは、要求が流れている間(GET の SSE を含む)は数え続け、DELETE・404・寿命で消す。新しい版はセッションを使わないので数えない |
 | 表示名 | 英数字と `_` `-` の 16 文字まで。**相手のプレイヤーの観測と結果には入れない**(相手が書いた文なので、一言と同じく観戦と記録にだけ出す。相手については `opponent_kind`(human/bot)だけを返す) |
 | TTL | 進行中は最後の着手から `idle_ttl`(900 秒)、相手が来ない試合は `unjoined_ttl`(120 秒)。終わった試合は `finished_retention`(3600 秒)の間だけ観戦用に残す |
 | 持ち時間 | 1ラウンド `move_deadline`(仮に 90 秒)。過ぎると出していない側を pass(timeout)として解決する。3ラウンド続けて timeout で不戦敗(エンジンの規則) |
-| 観戦の接続数と回数 | SSE の同時接続を全体 `max_spectators`(100)、IP ごと `max_spectators_per_ip`(10)まで(超えると 503)。観戦の API の要求は IP ごとに `spectator_rate_limit` 回 / `spectator_rate_window` 秒(120 / 60。超えると 429)。スナップショットと記録の JSON は版ごとに1回だけ作り、使い回す |
+| 観戦の接続数と回数 | SSE の同時接続を全体 `max_spectators`(100)、IP ごと `max_spectators_per_ip`(10)まで(超えると 503)。観戦の API の要求は IP ごとに `spectator_rate_limit` 回 / `spectator_rate_window` 秒(120 / 60。超えると 429)。スナップショットと記録の JSON は版ごとに1回だけ作り、使い回す(`server_time` だけは返すたびに今の時刻)。回数の記録の全件の掃除は1秒に1回まで、鍵の数にも上限 |
 | 入力の制約 | ツールの引数を pydantic で制限(マス `^[A-I][1-9]$`、action と mirror は列挙、token・ID は ASCII の英数字と `_-` で長さの上限、一言は 280 文字まで、名前は英数字と `_-` の 16 文字まで、整数は真偽値や文字列を受け付けない、`timeout_seconds` は 1〜25)。MCP の本文は `max_body_bytes`(64 KiB)まで |
 | Host と Origin | 自前のミドルウェアで全経路(MCP と観戦)を検査し、さらに SDK の `TransportSecuritySettings` にも同じリストを渡す(`*.example.com` を使うときは SDK の検査を切り、自前の検査に一本化する)。許可するオリジンには、許可したホストの `http(s)://<host>`(自分のオリジン)を自動で足す。Origin が無い要求(MCP クライアント)は通す。悪い Host は 421、悪い Origin は 403、Host か Origin が2つ以上なら 400 |
 | ログ | `sse_starlette`・`mcp`・`httpx`・`httpcore` のロガーは、ログの設定に関わらず INFO 以上に固定する(DEBUG では送る SSE の中身、つまり token と招待コードを書くため)。古い版のクライアントでも、DEBUG で token が出ないことを試験で確かめた |
@@ -101,6 +101,9 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 | `GET /`、`GET /watch/{spectate_id}` | `static/index.html`、`static/watch.html`(観戦画面の担当が作ったもの)。サーバーが `<head>` の直後に `<base href="/static/">` を入れて返すので、CSS と JS は `/static/` から読まれる。ページにインラインのスクリプトは置かず、CSP の `script-src` は `'self'` だけ(一言・名前を誤って HTML として入れても動かないように) |
 | `GET /static/{path}` | `static/` の中のファイル(英数字の名前と決まった拡張子だけ) |
 | `GET /healthz` | `{"ok": true}` |
+| `GET /favicon.ico` | `static/favicon.svg` |
+
+存在しない観戦 ID の `/watch/{id}` は、一覧へのリンクのある HTML のページ(404)を返す。
 
 スナップショット:
 
@@ -124,7 +127,7 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 
 ## 設定
 
-コマンドライン引数 > 環境変数 > 既定値。環境変数は `PRISM_` + 大文字(例: `PRISM_MOVE_DEADLINE=60`)。リストはカンマ区切り。
+コマンドライン引数 > 環境変数 > 既定値。環境変数は `PRISM_` + 大文字(例: `PRISM_MOVE_DEADLINE=60`)。リストはカンマ区切り。`prism-garden-server --help` に、各項目の説明・既定値・環境変数の名前が出る。
 
 | 引数 | 既定 | 内容 |
 |---|---|---|
@@ -144,12 +147,13 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 | `--max-matches` / `--max-matches-per-ip` | 50 / 3 | 同時の試合数 |
 | `--create-rate-limit` / `--create-rate-window` | 10 / 600 | 作成のレート |
 | `--max-spectators` / `--max-spectators-per-ip` | 100 / 10 | 観戦の接続数 |
+| `--max-practice-matches` / `--max-pvp-matches` | 35 / 15 | 練習試合と対人戦(相手待ちを含む)の全体の枠 |
 | `--max-waiting-matches` / `--max-waiting-per-ip` | 10 / 1 | 相手待ちの対人戦の数 |
-| `--ipv6-prefix` | 64 | IPv6 をまとめて数える範囲の長さ |
+| `--ipv6-prefix` | 56 | IPv6 をまとめて数える範囲の長さ |
 | `--spectator-rate-limit` / `--spectator-rate-window` | 120 / 60 | 観戦の API の要求の回数(IP ごと) |
 | `--shared-ranges` | 空 | 範囲ごとの大きな枠で数える IP の範囲(例 `160.79.104.0/21`。手順書 03 の 3 章) |
-| `--shared-range-max-matches` / `--shared-range-max-waiting` / `--shared-range-create-rate-limit` / `--shared-range-max-spectators` / `--shared-range-session-rate-limit` | 30 / 5 / 100 / 50 / 300 | 範囲の枠 |
-| `--session-idle-timeout` / `--max-sessions` / `--session-rate-limit` / `--session-rate-window` | 120 / 200 / 30 / 600 | 古い版の MCP クライアントのセッション |
+| `--shared-range-max-matches` / `--shared-range-max-waiting` / `--shared-range-create-rate-limit` / `--shared-range-max-spectators` / `--shared-range-session-rate-limit` / `--shared-range-max-sessions` | 30 / 5 / 100 / 50 / 300 / 100 | 範囲の枠 |
+| `--session-idle-timeout` / `--max-sessions` / `--session-rate-limit` / `--session-rate-window` / `--max-sessions-per-ip` | 120 / 200 / 30 / 600 / 10 | 古い版の MCP クライアントのセッション |
 | `--max-body-bytes` | 65536 | MCP の要求の本文の上限 |
 | `--deny-same-ip-join` | false | 作成者と同じ IP の参加を断る |
 | `--records-dir` | `runs/records` | 記録の追記先。日ごとの jsonl に追記するだけで、大きさの上限も整理もないので、古い日のファイルは運用で消す |

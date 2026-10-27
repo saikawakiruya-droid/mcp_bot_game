@@ -247,7 +247,15 @@ class HttpTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b'<base href="/static/">', body)
         self.assertNotIn(b"<base", get(self.port, "/static/watch.html")[2])  # 直接開くときは隣から読む
         self.assertEqual(get(self.port, "/static/js/watch.js")[0], 200)
-        self.assertEqual(get(self.port, "/watch/doesnotexist")[0], 404)
+        status, headers, body = get(self.port, "/watch/doesnotexist")
+        self.assertEqual(status, 404)
+        self.assertIn("text/html", headers["content-type"])
+        self.assertIn(b'<a href="/">', body)            # 一覧へ戻るリンク
+        status, headers, body = get(self.port, "/favicon.ico")
+        self.assertEqual(status, 200)
+        self.assertIn("svg", headers["content-type"])
+        self.assertEqual(get(self.port, "/static/favicon.svg")[0], 200)
+        self.assertIn(b'rel="icon"', get(self.port, "/")[2])
         self.assertEqual(get(self.port, "/static/watch.html")[0], 200)
         for bad in ("/static/../app.py", "/static/..%2Fapp.py", "/static/app.py", "/static/x/../../arena.py"):
             self.assertEqual(get(self.port, bad)[0], 404, bad)

@@ -109,7 +109,7 @@ cloudflared tunnel run prism-garden
 
 ### 2.3 手順
 
-1. `fly.toml` の `REPLACE-ME-prism-garden`(4 か所)を、自分のアプリ名に置き換える。アプリ名は `<アプリ名>.fly.dev` になる。地域 `primary_region` も選ぶ(`nrt` は東京)
+1. `fly.toml` の `REPLACE-ME-prism-garden`(5 か所。先頭の説明の2行を含む)を、自分のアプリ名に置き換える。アプリ名は `<アプリ名>.fly.dev` になる。地域 `primary_region` も選ぶ(`nrt` は東京)
 2. アプリを作る(`fly launch` は `fly.toml` を書き換えるので使わない):
    ```
    fly apps create <アプリ名>
@@ -159,22 +159,23 @@ cloudflared tunnel run prism-garden
 |---|---|---|
 | `--host` / `PRISM_HOST` | `127.0.0.1` | コンテナでは `0.0.0.0`(Dockerfile で設定済み)。トンネルなら `127.0.0.1` のまま |
 | `--port` / `PRISM_PORT` | `8781` | 配備先が決めるポート(Fly は `fly.toml` の `internal_port` = 8080)。`PRISM_PORT` が無く `PORT` があれば `PORT` を使う(Render・Railway) |
-| `--allowed-hosts` / `PRISM_ALLOWED_HOSTS` | `<host>:<port>`・`localhost:<port>`・`127.0.0.1:<port>` | **公開のホスト名を必ず入れる**(例 `play.example.com`)。入れないと 421。複数のドメインならカンマで並べる。ポートが付いて届くなら `play.example.com:*`。サブドメインをまとめて許すなら `*.example.com`(`example.com` 自身は含まない。Origin も `https://*.example.com` を自動で許す) |
+| `--allowed-hosts` / `PRISM_ALLOWED_HOSTS` | `<host>:<port>`・`localhost:<port>`・`127.0.0.1:<port>` | **公開のホスト名を必ず入れる**(例 `play.example.com`)。入れないと 421。複数のドメインならカンマで並べる。ポートが付いて届くなら `play.example.com:*`。サブドメインをまとめて許すなら `*.example.com`(`example.com` 自身は含まない。Origin も `https://*.example.com` を自動で許す)。`*.com` のように `*.` の後ろのラベルが1つだけの指定は、広すぎるので起動時に断る |
 | `--allowed-origins` / `PRISM_ALLOWED_ORIGINS` | 許可ホストの `http(s)://` を自動で足す | 通常は空でよい。ブラウザの別のサイト(例えば別ドメインの観戦画面)から呼ばせるときだけ足す |
 | `--public-url` / `PRISM_PUBLIC_URL` | `http://<最初の許可ホスト>` | `https://play.example.com`(`watch_url` が https になる) |
-| `--client-ip-header` / `PRISM_CLIENT_IP_HEADER` | 空(直接の接続元) | **プロキシの後ろでは必ず入れる。** プロキシが上書きするヘッダーの名前: Fly は `Fly-Client-IP`、Cloudflare(トンネルを含む)は `CF-Connecting-IP`。入れないと、全員がプロキシの IP に見え、IP ごとの上限が全員の合計にかかる |
+| `--client-ip-header` / `PRISM_CLIENT_IP_HEADER` | 空(直接の接続元) | **プロキシの後ろでは必ず入れる。** プロキシが上書きするヘッダーの名前: Fly は `Fly-Client-IP`、Cloudflare(トンネルを含む)は `CF-Connecting-IP`。入れないと、全員がプロキシの IP に見え、IP ごとの上限が全員の合計にかかる。同じヘッダーが複数ある・カンマ区切りのときは、最後の値(プロキシが足した値)を使う。`X-Forwarded-For`・`Forwarded`・`X-Real-IP` は利用者が書けるので、指定すると起動時に断る |
 | `--proxy-headers` / `PRISM_PROXY_HEADERS` | `false` | 通常は `false` のまま(上の `--client-ip-header` を使う)。uvicorn に `X-Forwarded-For` を解釈させるときだけ `true` |
-| `--forwarded-allow-ips` / `PRISM_FORWARDED_ALLOW_IPS` | `127.0.0.1` | `--proxy-headers true` のときに信じるプロキシの IP。`*` は起動時に断る(左端は利用者が偽れる) |
+| `--forwarded-allow-ips` / `PRISM_FORWARDED_ALLOW_IPS` | `127.0.0.1` | `--proxy-headers true` のときに信じるプロキシの IP。`*` と `0.0.0.0/0`・`::/0` は起動時に断る(左端は利用者が偽れる) |
 | `--move-deadline` | 90 秒 | 1ラウンドの持ち時間 |
 | `--wait-max` | 25 秒 | 待ちの1回の上限。60 秒未満にする(Claude Code が最初のバイトを 60 秒待つため)。SSE を通さない経路では 12 |
-| `--max-matches` / `--max-matches-per-ip` | 50 / 3 | 同時に進む試合の数(全体 / IP ごと)。IPv6 は `--ipv6-prefix`(既定 64)の範囲ごとに数える |
+| `--max-matches` / `--max-matches-per-ip` | 50 / 3 | 同時に進む試合の数(全体 / IP ごと)。IPv6 は `--ipv6-prefix`(既定 56。家庭の回線は /56 か /48 を持つことが多い)の範囲ごとに数える |
+| `--max-practice-matches` / `--max-pvp-matches` | 35 / 15 | 練習試合と対人戦(相手待ちを含む)の全体の枠を分ける。片方を埋められても、もう片方は作れる |
 | `--max-waiting-matches` / `--max-waiting-per-ip` | 10 / 1 | 相手待ちの対人戦の数(全体 / IP ごと)。練習試合の枠は食わない |
 | `--create-rate-limit` / `--create-rate-window` | 10 回 / 600 秒 | IP ごとの作成の速さ |
 | `--idle-ttl` / `--unjoined-ttl` / `--finished-retention` | 900 / 120 / 3600 秒 | 放置された試合・相手が来ない試合・終わった試合を消すまで |
 | `--max-spectators` / `--max-spectators-per-ip` | 100 / 10 | 観戦の SSE の同時接続 |
 | `--spectator-rate-limit` / `--spectator-rate-window` | 120 回 / 60 秒 | 観戦の API(一覧・スナップショット・記録・SSE の接続)の要求の回数(IP ごと)。超えると 429 |
 | `--shared-ranges` と `--shared-range-*` | 空 | 下の「claude.ai の利用者」を参照 |
-| `--session-idle-timeout` / `--max-sessions` / `--session-rate-limit` / `--session-rate-window` | 120 秒 / 200 / 30 回 / 600 秒 | 古い版(2026-07-28 より前、セッションあり)の MCP クライアントのセッション。新しいセッションの数を IP ごとに制限する(超えると 429)。新しい版のクライアントは数えない |
+| `--session-idle-timeout` / `--max-sessions` / `--session-rate-limit` / `--session-rate-window` / `--max-sessions-per-ip` | 120 秒 / 200 / 30 回 / 600 秒 / 10 | 古い版(2026-07-28 より前、セッションあり)の MCP クライアントのセッション。新しいセッションを作る速さと、生きているセッションの数を IP ごとに制限する(超えると 429)。新しい版のクライアントは数えない |
 | `--deny-same-ip-join` | `false` | `true` で、作った人と同じ IP からの参加を断る(自作自演を減らす)。同じ家・同じ会社の友だち同士も断られるので、既定は切ってある |
 | `--records-dir` / `PRISM_RECORDS_DIR` | `runs/records` | 記録の追記先。コンテナでは `/data/records`(ボリューム) |
 | `--log-level` | `info` | `debug` でも token と招待コードは出ない。応答の中身を書くロガー(`sse_starlette`・`mcp` など)は、設定に関わらず INFO 以上に固定している(古い版のクライアントでもサーバーのテストで確認済み) |
@@ -190,7 +191,7 @@ cloudflared tunnel run prism-garden
 | `--shared-range-max-spectators` | 50 | 観戦は利用者のブラウザから来るので、通常は効かない。50 のまま |
 | `--shared-range-session-rate-limit` | 300(600 秒あたり) | 300 |
 
-範囲に入る IP は、範囲全体で1つの枠として数える(IP ごとの上限の代わり)。範囲を名乗れないよう、利用者の IP は偽れない形(直接の接続元か `--client-ip-header`)で取っていることが前提。範囲の中では、全体の上限・持ち時間・相手待ちの TTL で守る。**[未確認: claude.ai が実際にどの IP からつないでくるかは、実際の接続で確かめる。範囲は Anthropic の文書で最新の値を確かめる]**
+範囲に入る IP は、範囲全体で1つの枠として数える(IP ごとの上限の代わり)。広すぎる範囲(IPv4 で /16 より短い、IPv6 で /32 より短い。`0.0.0.0/0` など)は、書き間違いとみなして起動時に断る。範囲の中の1人が範囲の枠を埋められることは、認証のない設計の限界として残る。範囲を名乗れないよう、利用者の IP は偽れない形(直接の接続元か `--client-ip-header`)で取っていることが前提。範囲の中では、全体の上限・持ち時間・相手待ちの TTL で守る。**[未確認: claude.ai が実際にどの IP からつないでくるかは、実際の接続で確かめる。範囲は Anthropic の文書で最新の値を確かめる]**
 
 印: `PORT` の読み込み・`--client-ip-header`・`*.example.com`・`--shared-ranges`・相手待ちの上限・古い版のセッションの上限・`*` の拒否は、サーバーのテスト(`tests/server/test_review_fixes.py`)で **[確認済み]**。環境変数での設定(`PRISM_PORT`・`PRISM_ALLOWED_HOSTS`・`PRISM_PUBLIC_URL`・`PRISM_RECORDS_DIR`・`PRISM_PROXY_HEADERS`・`PRISM_FORWARDED_ALLOW_IPS`)が効くことは **[確認済み]**(起動のログの許可ホスト、Host と Origin の検査、`watch_url`、記録の書き出し先で)。
 
@@ -213,9 +214,9 @@ cloudflared tunnel run prism-garden
 ### 4.3 大量作成・資源の食いつぶし
 
 - [ ] `--max-matches`・`--max-matches-per-ip`・`--max-waiting-matches`・`--create-rate-limit`・`--unjoined-ttl`・`--idle-ttl`・`--max-spectators`・`--spectator-rate-limit` を、公開の規模に合わせて決めた
-- [ ] 利用者の実の IP が取れていることを確かめた(`--client-ip-header`。トンネル: 1.2、Fly: 2.4)。取れていないと、IP ごとの上限が全員の合計にかかる
+- [ ] 利用者の実の IP が取れていることを確かめた(`--client-ip-header`。トンネル: 1.2、Fly: 2.4)。取れていないと、IP ごとの上限が全員の合計にかかる。偽の `Fly-Client-IP`(または `CF-Connecting-IP`)を**2つ**付けた要求でも、上限が外れないことを確かめた
 - [ ] claude.ai の利用者が同じ IP に見えることを踏まえ、`--shared-ranges` と範囲の枠を決めた(3 章)
-- [ ] 配備先(Cloudflare など)のレート制限も併用するか決めた(このサーバーの上限は1台の中だけで数える)
+- [ ] **配備先(Cloudflare・Fly など)のレート制限を必ず使う。** このサーバーの上限は1台のメモリの中で数えるだけで、IPv6 の範囲や多数の IPv4 を使われると、全体の枠(練習試合 35・対人戦 15)を埋められる。配備先の WAF・レート制限で、1つの接続元からの `/mcp` と `/api/` への要求の回数を絞る **[未確認: 配備していない。配備先の設定の手順は、各社の文書で確かめる]**
 - [ ] 配備先の台数が 1 であること(`fly scale show`)
 
 ### 4.4 ログに token を出さない
