@@ -226,6 +226,28 @@ class TestReturnedObjectsAreCopies(unittest.TestCase):
         self.assertEqual(a.observation("blue")["last_round"]["events"], [])
 
 
+class TestPairDoubleForfeit(unittest.TestCase):
+    """軽微-8: 組の中に両者同時の不戦敗がある場合。"""
+
+    def res(self, loser, red=0, blue=0):
+        winner = "draw" if loser is None else ("blue" if loser == "red" else "red")
+        return {"winner": winner, "decided_by": "forfeit", "score": {"red": red, "blue": blue},
+                "forfeit": {"loser": loser, "reason": "timeout"}}
+
+    def test_cases(self):
+        from prism_garden import pair_result
+        normal = {"winner": "red", "decided_by": "total", "score": {"red": 100, "blue": 50}}
+        # 1試合目が両者同時、2試合目は B(赤)だけ → A 1・B 2 で A の勝ち
+        self.assertEqual(pair_result(self.res(None), self.res("red"))["winner"], "A")
+        # 1試合目が両者同時、2試合目は A(青)だけ → B の勝ち
+        self.assertEqual(pair_result(self.res(None), self.res("blue"))["winner"], "B")
+        # 1試合目が両者同時、2試合目は普通に終局 → 1 対 1 で引き分け(得点差は使わない)
+        p = pair_result(self.res(None), normal)
+        self.assertEqual((p["winner"], p["decided_by"]), ("draw", "forfeit"))
+        # 両方とも両者同時 → 引き分け
+        self.assertEqual(pair_result(self.res(None), self.res(None))["winner"], "draw")
+
+
 class TestComments(unittest.TestCase):
     """中-4: 相手の一言は、既定では相手の観測に入れない(観戦と記録だけ)。"""
 
