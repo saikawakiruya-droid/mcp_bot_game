@@ -1,7 +1,7 @@
 // panel.js: 盤の外の文字(上の帯・右の欄・配信用の帯・読み上げ)を scene から書く。
 // 文字はすべて textContent で入れる(名前や一言に HTML が含まれても実行しない)。
 
-import { SIDE_MARK, SIDE_JA } from './scene.js';
+import { SIDE_MARK, SIDE_JA, finalBanner } from './scene.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,8 +40,9 @@ export function updateHeader(s) {
   $('tug-red').style.width = (s.tug * 100).toFixed(1) + '%';
   $('tug').setAttribute('aria-label', `優劣のバー: 赤 ${s.totals.red} 点、青 ${s.totals.blue} 点`);
   const lead = $('lead');
-  if (s.result) {
-    lead.textContent = `${s.result.headline}(${s.result.how})`;
+  const fb = finalBanner(s);
+  if (fb) {
+    lead.textContent = fb.kind === 'pair' ? fb.headline : `${s.result.headline}(${s.result.how})`;
     lead.classList.add('final');
   } else {
     lead.textContent = s.lead;
@@ -79,7 +80,7 @@ export function updateLive(s, now, connection, extra) {
   }
   else if (s.finished) text = '終局しました';
   else if (s.live) {
-    text = `ライブ: ラウンド ${Math.min(s.round + 1, s.maxRounds)} を考え中`;
+    text = s.round > 0 ? `ライブ ・ 次の手を考え中(ラウンド ${s.round} まで表示)` : 'ライブ ・ 最初の手を考え中';
     if (s.live.deadlineAt) {
       const left = Math.max(0, Math.ceil((s.live.deadlineAt - now) / 1000));
       text += ` ・ 残り ${left} 秒`;
@@ -151,8 +152,9 @@ export function updateResult(s) {
   const box = $('result');
   if (!s.result) { box.hidden = true; return; }
   box.hidden = false;
-  box.className = 'result ' + (s.result.winner === 'red' || s.result.winner === 'blue' ? s.result.winner : '');
-  box.replaceChildren(el('div', 'big', s.result.headline), el('div', 'sm', `${s.result.score}・${s.result.how}`));
+  const fb = finalBanner(s);
+  box.className = 'result ' + (fb.side || (fb.kind === 'pair' ? 'pair' : ''));
+  box.replaceChildren(el('div', 'big', fb.headline), el('div', 'sm', fb.sub));
 }
 
 /** 2試合1組の欄。linkFor(game) は他の試合へのリンク(なければ null)。 */

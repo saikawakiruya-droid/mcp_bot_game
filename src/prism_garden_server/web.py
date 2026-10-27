@@ -274,6 +274,30 @@ def _page(name: str) -> Response:
     return Response(body, media_type="text/html; charset=utf-8", headers=headers)
 
 
+NOT_FOUND_HTML = """<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<base href="/static/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/common.css">
+<title>試合が見つかりません - プリズム・ガーデン</title></head>
+<body><main style="max-width:560px;margin:48px auto;padding:0 16px">
+<h1 style="font-size:20px">この試合は見つかりません</h1>
+<p>観戦の ID が違うか、終わってから時間がたって消えた試合です(終わった試合は1時間ほどで消えます)。</p>
+<p><a href="/">試合の一覧へ戻る</a></p>
+</main></body></html>
+"""
+
+
+def _not_found_page() -> Response:
+    headers = dict(SECURITY_HEADERS)
+    headers["Content-Security-Policy"] = PAGE_CSP
+    headers["Cache-Control"] = "no-store"
+    return Response(NOT_FOUND_HTML.encode("utf-8"), status_code=404, media_type="text/html; charset=utf-8",
+                    headers=headers)
+
+
 def add_routes(mcp, arena: Arena) -> None:
     """MCPServer に観戦の経路を足す(同じ Starlette のアプリに載る)。"""
     cfg = arena.cfg
@@ -297,8 +321,12 @@ def add_routes(mcp, arena: Arena) -> None:
     @mcp.custom_route("/watch/{spectate_id}", methods=["GET"])
     async def watch(request: Request) -> Response:
         if arena.get_series(request.path_params["spectate_id"]) is None:
-            return PlainTextResponse("match not found", status_code=404, headers=SECURITY_HEADERS)
+            return _not_found_page()   # 一覧へのリンクのあるページ
         return _page("watch.html")
+
+    @mcp.custom_route("/favicon.ico", methods=["GET"])
+    async def favicon(request: Request) -> Response:
+        return _static("favicon.svg")
 
     @mcp.custom_route("/static/{name:path}", methods=["GET"])
     async def static(request: Request) -> Response:

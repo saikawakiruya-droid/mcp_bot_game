@@ -289,3 +289,27 @@ test('断られた手の数は rejected_count を使う(一覧は上限で切ら
   delete rec.rounds[0].rejected_count;
   assert.equal(S.buildScene(rec, 1).moves.red.rejectedCount, 1);
 });
+test('終局の札: 終わった2試合1組では組の勝者、各試合の終局ではその試合の勝者', () => {
+  const [, g1] = RECORDS.find(([n]) => n === 'samples/pair_s11_g1.json');
+  const [, g2] = RECORDS.find(([n]) => n === 'samples/pair_s11_g2.json');
+  const result = { winner: 'look', winner_player: 0, decided_by: 'margin', margin_player0: 227 };
+  const sr = S.seriesFromRecord({ format: 'prism_garden/match_record', pair: true, games: [g1, g2], result });
+  const last2 = S.lastIndex(sr.records[1]);
+  const s2 = S.buildScene(sr.records[1], last2, { pair: { ...sr.pair, game_number: 2 }, seriesResult: sr.result });
+  const fb = S.finalBanner(s2);
+  assert.equal(fb.kind, 'pair');
+  assert.equal(fb.headline, '組の勝ち: look');
+  assert.ok(fb.sub.includes('2試合の得点差 227'));
+  assert.ok(fb.sub.includes('2試合目は'));
+  assert.equal(fb.side, null);
+  // 1試合目の終局を見ているときは、その試合の勝者
+  const last1 = S.lastIndex(sr.records[0]);
+  const s1 = S.buildScene(sr.records[0], last1, { pair: { ...sr.pair, game_number: 1 }, seriesResult: sr.result });
+  const fb1 = S.finalBanner(s1);
+  assert.equal(fb1.kind, 'game');
+  assert.equal(fb1.headline, s1.result.headline);
+  // 単発の試合、終局前
+  const s0 = S.buildScene(g1, last1, {});
+  assert.equal(S.finalBanner(s0).kind, 'game');
+  assert.equal(S.finalBanner(S.buildScene(g1, 0, {})), null);
+});
