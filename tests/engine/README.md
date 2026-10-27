@@ -12,7 +12,7 @@ python -B -m unittest discover -s tests/engine -t tests/engine
 
 - `-B` はバイトコード(`__pycache__`)を書かないため。テストの中でも `sys.dont_write_bytecode` を立てている
 - エンジンを別の場所から試すときは、環境変数 `PRISM_GARDEN_SRC` に `prism_garden` を含むフォルダを指定する(既定はリポジトリの `src/`)
-- 所要時間は 1 回 30 秒ほど(試算との照合が大半)。Python 3.11・3.12・3.14 で確認
+- 所要時間は 1 回 30〜50 秒ほど(試算との照合が大半)。Python 3.11・3.12・3.14 で確認
 
 ## ファイル
 
@@ -24,6 +24,7 @@ python -B -m unittest discover -s tests/engine -t tests/engine
 | `test_record.py` | 記録の JSON と再現(断られた手・期限切れ・一言・投了を含む)、改ざんの検出、保存と読み込み |
 | `test_bots.py` | 練習用ボットが試算のボットと全ラウンドで同じ手を選ぶこと(random・greedy・diff・look・look20)、合法手だけを出すこと、少ない組数での強さの順 |
 | `test_pair.py` | 2試合1組の勝敗(得点差 → 勝った試合の数 → 引き分け、不戦敗) |
+| `test_review_fixes.py` | 独立レビュー(2026-10-27)の指摘の修正: 断られた手の再現、巨大・深い入れ子・NaN の入力、遅れた期限切れのタイマー、相手の一言を見せない既定、最終ラウンドの期限切れ、途中の投了の記録、ラウンドの meta、引数の検証、返す値のコピー、組の中の両者同時の不戦敗、期限切れの連続回数、観戦用の状態 |
 | `reference/` | 照合の基準。調査の段階の試算 `experiments/sim_concepts_a/prism.py` と `common.py` の**変更なしのコピー**(asymlock 版を初版のルールの正しさの基準にしている)。テストを単独で持ち出せるように複製した |
 
 ## 設計の考え方

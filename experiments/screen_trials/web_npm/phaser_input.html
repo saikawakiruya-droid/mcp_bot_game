@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>input-phaser</title>
+<style>body{margin:0;background:#000}</style><script src="/web_common/errlog.js"></script></head>
+<body><script type="module">
+// Phaser 4: キー(→)とクリックを受ける試作。Phaser 自身のループと入力の仕組みを使う。
+import * as Phaser from "/node_modules/phaser/dist/phaser.esm.min.js";
+import { World, W, H, CELL, UNIT, COLORS, BG, css } from "/web_common/bench.js";
+import { makeInput } from "/web_common/input.js";
+const w = new World(1000), S = makeInput("phaser");
+let rects, marks, hud;
+new Phaser.Game({
+  type: Phaser.WEBGL, width: W, height: H, backgroundColor: css(BG), banner: false,
+  scene: {
+    create() {
+      rects = Array.from({ length: w.n }, (_, i) => this.add.rectangle(0, 0, UNIT, UNIT, COLORS[w.team[i]]).setOrigin(0));
+      marks = this.add.graphics(); hud = this.add.text(8, 6, "", { fontSize: "18px", color: "#ffffff" });
+      this.input.keyboard.on("keydown-RIGHT", (e) => S.got("key", null, e.timeStamp));
+      this.input.on("pointerdown", (p) => { if (p.button === 0) S.got("click", [p.x, p.y], p.event && p.event.timeStamp); });
+    },
+    update() {
+      w.step();
+      for (let i = 0; i < w.n; i++) { rects[i].x = w.x[i]; rects[i].y = w.y[i]; }
+      marks.clear().lineStyle(3, 0xffdc00).strokeRect(S.cursor[0] * CELL, S.cursor[1] * CELL, CELL, CELL);
+      if (S.selected) marks.lineStyle(3, 0xffffff).strokeRect(S.selected[0] * CELL, S.selected[1] * CELL, CELL, CELL);
+      hud.setText(S.hud());
+      S.drawn();  // update のあとに Phaser がこのフレームを描く
+    },
+  },
+});
+</script></body></html>

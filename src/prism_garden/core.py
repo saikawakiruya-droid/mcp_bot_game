@@ -146,7 +146,6 @@ def score(b):
     return (R & ~B).bit_count(), (B & ~R).bit_count()
 
 
-_DIRNAME = {(1, 0): "E", (-1, 0): "W", (0, -1): "N", (0, 1): "S"}
 _SIDENAME = {(1, 0): "right_edge", (-1, 0): "left_edge", (0, -1): "top_edge", (0, 1): "bottom_edge"}
 
 

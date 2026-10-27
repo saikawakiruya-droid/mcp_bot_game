@@ -135,7 +135,8 @@ only = None
 for a in sys.argv[2:]:
     if a.startswith("only="):
         only = set(a[5:].split(","))
-for rep in range(1, reps + 1):
+start = int(os.environ.get("RUN_ALL_REP_START", 1))  # やり直し用: この回の番号から始める
+for rep in range(start, start + reps):
     for name, spec in C.items():
         if only is None or name in only:
             run_one(name, spec, rep)

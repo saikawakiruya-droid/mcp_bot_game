@@ -33,7 +33,7 @@ class TestPairResult(unittest.TestCase):
         self.assertEqual((p["winner"], p["decided_by"]), ("A", "games_won"))
 
     def test_draw(self):
-        p = pair_result(res(200, 180), res(200, 180))  # 同じ盤で同じ展開(鏡写し)
+        p = pair_result(res(200, 180), res(200, 180))  # 2試合とも赤が 200 対 180 で勝つ。A は赤で +20・青で −20、1勝1敗で得点差 0
         self.assertEqual((p["winner"], p["decided_by"], p["margin_a"]), ("draw", "draw", 0))
 
     def test_forfeit(self):
