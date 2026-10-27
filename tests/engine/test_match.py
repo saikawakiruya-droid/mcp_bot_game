@@ -67,7 +67,7 @@ class TestMatchFlow(unittest.TestCase):
         o = m.observation("blue")
         self.assertEqual(o["last_round"]["rejected_attempts"], {"red": 2, "blue": 0})
         self.assertEqual(o["last_round"]["opponent_move"]["cell"], cell)
-        self.assertEqual(m.observation("red")["last_round"]["opponent_comment"], "hello")
+        self.assertNotIn("opponent_comment", m.observation("red")["last_round"])  # 既定では相手に見せない
 
     def test_locked_mirror_is_rejected(self):
         m = Match(1001)

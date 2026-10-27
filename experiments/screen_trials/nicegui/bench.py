@@ -14,6 +14,9 @@ mode = sys.argv[1] if len(sys.argv) > 1 else "window"
 from fastapi import Request
 from nicegui import app, ui
 from common import *
+from stop import stop_tree
+
+EDGE_PROC = []  # 自分が起動した Edge の Popen
 
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 PROFILE = os.path.join(os.path.dirname(RESULTS), "_edge_profile")
@@ -114,17 +117,16 @@ async def page():
 
 
 def open_browser():
-    args = [EDGE, f"--user-data-dir={PROFILE}", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+    args = [EDGE, f"--user-data-dir={PROFILE}", "--no-first-run", 
+            "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--no-default-browser-check", "--disable-extensions",
             "--window-size=840,720", "--new-window", f"http://127.0.0.1:{PORT}/"]
     if mode == "headless":
         args.insert(1, "--headless=new")
-    subprocess.Popen(args)
+    EDGE_PROC.append(subprocess.Popen(args))
 
 
 def close_browser():
-    subprocess.run(["powershell", "-NoProfile", "-Command",
-                    "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | Where-Object { $_.CommandLine -like '*_edge_profile*' } | "
-                    "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"], check=False)
+    stop_tree(EDGE_PROC[0].pid) if EDGE_PROC else None  # 自分が起動した Edge(とその子)だけを PID で止める
 
 
 app.on_startup(open_browser)

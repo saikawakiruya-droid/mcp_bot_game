@@ -5,7 +5,7 @@
 - 組の勝敗: (1) 2試合の「A の合計 − B の合計」の和(組の得点差)の符号
             (2) 0 なら、2試合で勝った試合の数(各試合の同点決着を含む)
             (3) それでも同じなら組の引き分け
-- 不戦敗: どちらかの試合で不戦敗になった側は組の負け。両者が1試合ずつ不戦敗なら組の引き分け
+- 不戦敗: 不戦敗になった試合の数が多い側が組の負け(両者同時の不戦敗は両者に1つずつ数える)。同じ数なら組の引き分け
 """
 from __future__ import annotations
 
@@ -60,10 +60,11 @@ def pair_result(game1: dict, game2: dict) -> dict:
                 forfeits["B"] += 1
     out = {"margin_a": margin, "games_won": won}
     if forfeits["A"] or forfeits["B"]:
-        if forfeits["A"] and forfeits["B"]:
+        # 不戦敗になった試合の数が多い側の負け(両者同時の不戦敗は両者に1つずつ数える)。同じなら組の引き分け
+        if forfeits["A"] == forfeits["B"]:
             out.update(winner="draw", decided_by="forfeit")
         else:
-            out.update(winner="B" if forfeits["A"] else "A", decided_by="forfeit")
+            out.update(winner="B" if forfeits["A"] > forfeits["B"] else "A", decided_by="forfeit")
         return out
     if margin != 0:
         out.update(winner="A" if margin > 0 else "B", decided_by="margin")

@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>input-canvas</title>
+<style>body{margin:0;background:#000}</style><script src="/web_common/errlog.js"></script></head>
+<body><canvas id="c" width="800" height="600"></canvas>
+<script type="module">
+// Canvas: キー(→)とクリックを受ける試作。requestAnimationFrame のループ(60Hz の上限あり)。
+import { World, W, H, CELL, UNIT, COLORS, BG, css } from "/web_common/bench.js";
+import { makeInput } from "/web_common/input.js";
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const w = new World(1000), S = makeInput("canvas"), col = COLORS.map(css);
+addEventListener("keydown", (e) => { if (e.key === "ArrowRight") S.got("key", null, e.timeStamp); });
+cv.addEventListener("mousedown", (e) => { if (e.button === 0) S.got("click", [e.offsetX, e.offsetY], e.timeStamp); });
+function frame() {
+  w.step();
+  ctx.fillStyle = css(BG); ctx.fillRect(0, 0, W, H);
+  for (let t = 0; t < 2; t++) { ctx.fillStyle = col[t]; for (let i = 0; i < w.n; i++) if (w.team[i] === t) ctx.fillRect(w.x[i], w.y[i], UNIT, UNIT); }
+  ctx.lineWidth = 3; ctx.strokeStyle = "#ffdc00"; ctx.strokeRect(S.cursor[0] * CELL, S.cursor[1] * CELL, CELL, CELL);
+  if (S.selected) { ctx.strokeStyle = "#fff"; ctx.strokeRect(S.selected[0] * CELL, S.selected[1] * CELL, CELL, CELL); }
+  ctx.fillStyle = "#fff"; ctx.font = "18px sans-serif"; ctx.fillText(S.hud(), 8, 24);
+  S.drawn();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>input-pixi</title>
+<style>body{margin:0;background:#000}</style><script src="/web_common/errlog.js"></script></head>
+<body><script type="module">
+// PixiJS: キー(→)とクリックを受ける試作。Pixi 自身のループ(ticker)で動かす。
+// クリックは Pixi のイベントの仕組み(stage の pointerdown)、キーは Pixi に仕組みがないので window の keydown。
+import * as PIXI from "/node_modules/pixi.js/dist/pixi.min.mjs";
+import { World, W, H, CELL, UNIT, COLORS, BG } from "/web_common/bench.js";
+import { makeInput } from "/web_common/input.js";
+const app = new PIXI.Application();
+await app.init({ width: W, height: H, background: BG, antialias: false });
+document.body.appendChild(app.canvas);
+const w = new World(1000), S = makeInput("pixi");
+const sprites = Array.from({ length: w.n }, (_, i) => {
+  const s = new PIXI.Sprite(PIXI.Texture.WHITE); s.width = s.height = UNIT; s.tint = COLORS[w.team[i]]; app.stage.addChild(s); return s; });
+const marks = new PIXI.Graphics(), hud = new PIXI.Text({ text: "", style: { fill: 0xffffff, fontSize: 18 } });
+hud.position.set(8, 6); app.stage.addChild(marks, hud);
+app.stage.eventMode = "static"; app.stage.hitArea = app.screen;
+app.stage.on("pointerdown", (e) => { if (e.button === 0) S.got("click", [e.global.x, e.global.y], e.nativeEvent.timeStamp); });
+addEventListener("keydown", (e) => { if (e.key === "ArrowRight") S.got("key", null, e.timeStamp); });
+app.ticker.add(() => {
+  w.step();
+  for (let i = 0; i < w.n; i++) { sprites[i].x = w.x[i]; sprites[i].y = w.y[i]; }
+  marks.clear().rect(S.cursor[0] * CELL, S.cursor[1] * CELL, CELL, CELL).stroke({ width: 3, color: 0xffdc00 });
+  if (S.selected) marks.rect(S.selected[0] * CELL, S.selected[1] * CELL, CELL, CELL).stroke({ width: 3, color: 0xffffff });
+  hud.text = S.hud();
+  S.drawn();  // この直後に Pixi がこのフレームを描く
+});
+</script></body></html>
