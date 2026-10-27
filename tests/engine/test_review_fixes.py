@@ -56,5 +56,40 @@ class TestHugeInputs(unittest.TestCase):
         self.assertEqual(verify_record(rec), [])
 
 
+class TestStaleTimers(unittest.TestCase):
+    """中-3: 遅れて届いた期限切れのタイマーが、次のラウンドを解決しない。"""
+
+    def test_stale_timer_is_ignored(self):
+        from prism_garden import MatchFinished
+        m = Match(7, rounds=2)
+        m.submit("red", "pass")
+        m.submit("blue", "pass")  # ラウンド 1 は自動で解決
+        self.assertIsNone(m.resolve_round(expected_round=1))  # ラウンド 1 用のタイマー
+        self.assertEqual(len(m.history), 1)
+        self.assertEqual(m.round, 2)
+        m.submit("red", "pass")
+        h = m.resolve_round(expected_round=2)  # ラウンド 2 は期限切れで解決
+        self.assertEqual(h["status"]["blue"], "timeout")
+        self.assertTrue(m.finished)
+        self.assertIsNone(m.resolve_round(expected_round=2))
+        self.assertIsNone(m.resolve_round(expected_round=3))
+        with self.assertRaises(MatchFinished):
+            m.resolve_round()
+        with self.assertRaises(RuntimeError):  # MatchFinished は RuntimeError の子
+            m.resolve_round()
+
+    def test_forfeit_after_finish_is_noop(self):
+        m = Match(7, rounds=1)
+        m.submit("red", "pass")
+        m.submit("blue", "pass")
+        before = m.result()
+        self.assertFalse(m.forfeit("blue", "disconnected"))
+        self.assertEqual(m.result(), before)
+        m2 = Match(7)
+        self.assertTrue(m2.forfeit("blue", "disconnected"))
+        self.assertFalse(m2.forfeit("red", "disconnected"))
+        self.assertEqual(m2.result()["winner"], "red")
+
+
 if __name__ == "__main__":
     unittest.main()

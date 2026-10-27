@@ -40,6 +40,10 @@ RULES_SUMMARY = (
 )
 
 
+class MatchFinished(RuntimeError):
+    """終わった試合を進めようとした。"""
+
+
 class Match:
     """1試合。seed と両者の手の列だけで完全に再現できる。
 
@@ -152,10 +156,18 @@ class Match:
             cnt = {c: sum(1 for x in h.get("rejected", []) if x["color"] == c) for c in COLORS}
         self._rejected_count = dict(cnt)
 
-    def resolve_round(self) -> dict:
-        """今のラウンドを解決する。出されていない手は pass(期限切れ)として扱う。"""
-        if self.finished:
-            raise RuntimeError("the match is over")
+    def resolve_round(self, expected_round: int | None = None) -> dict | None:
+        """今のラウンドを解決する。出されていない手は pass(期限切れ)として扱う。
+
+        expected_round: 期限切れのタイマーから呼ぶときは、タイマーを仕掛けたラウンドの番号を渡す。
+          そのラウンドがもう解決済み(自動の解決や別のタイマー)か、試合が終わっていれば、何もせず None を返す。
+          省略したときに試合が終わっていれば MatchFinished。
+        """
+        if expected_round is not None:
+            if self.finished or self.round != expected_round:
+                return None
+        elif self.finished:
+            raise MatchFinished("the match is over")
         moves, status = {}, {}
         for c in COLORS:
             if c in self._pending:
@@ -206,13 +218,17 @@ class Match:
                 self._forfeit = {"loser": None, "reason": "timeout"}
         return rec
 
-    def forfeit(self, color: str, reason: str = "resigned") -> None:
-        """サーバーが不戦敗にする(切断・投了など)。"""
+    def forfeit(self, color: str, reason: str = "resigned") -> bool:
+        """サーバーが不戦敗にする(切断・投了など)。
+
+        すでに試合が終わっていれば何もせず False を返す(終局と切断が競合しても例外にしない)。
+        """
         _check_color(color)
         if self.finished:
-            raise RuntimeError("the match is over")
+            return False
         self._forfeit = {"loser": color, "reason": reason}
         self._pending, self._comments = {}, {}
+        return True
 
     # ------------------------------------------------------------ 結果
     def result(self) -> dict | None:
