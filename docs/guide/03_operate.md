@@ -38,16 +38,16 @@
    表示される `https://<ランダムな名前>.trycloudflare.com` を控える
 3. 別の端末で、そのホスト名を許可してサーバーを起動する(`<名前>` は 2 の URL のもの):
    ```
-   prism-garden-server --allowed-hosts <名前>.trycloudflare.com,127.0.0.1:8781 --public-url https://<名前>.trycloudflare.com --proxy-headers true --forwarded-allow-ips 127.0.0.1 --wait-max 12
+   prism-garden-server --allowed-hosts <名前>.trycloudflare.com,127.0.0.1:8781 --public-url https://<名前>.trycloudflare.com --client-ip-header CF-Connecting-IP --wait-max 12
    ```
-   - `--allowed-hosts`: これが無いと、トンネル経由の要求はすべて 421(Host の検査)になる。サーバーの許可リストは完全一致か `host:*`(ポートだけの省略)で、`*.trycloudflare.com` のような書き方はできない
-   - `--proxy-headers true --forwarded-allow-ips 127.0.0.1`: `cloudflared` は同じ PC(127.0.0.1)からつなぎ、Cloudflare が `X-Forwarded-For` の末尾に利用者の IP を足す。これで IP ごとの上限が利用者ごとに効く見込み
+   - `--allowed-hosts`: これが無いと、トンネル経由の要求はすべて 421(Host の検査)になる。許可リストは完全一致・`host:*`(ポートは任意)・`*.example.com`(1段以上のサブドメイン)の形。Quick Tunnel は起動のたびに名前が変わるので、`*.trycloudflare.com` と書けば書き直しは要らない(ただし、ほかの人の Quick Tunnel の名前も通る。Host の検査は DNS リバインディング対策で、名前が分かっても席は取れないので、手元の確認では許容できる)
+   - `--client-ip-header CF-Connecting-IP`: 利用者の IP を、Cloudflare が付ける `CF-Connecting-IP` から取る(Cloudflare が上書きするので利用者は偽れない)。`cloudflared` は同じ PC(127.0.0.1)からつなぐので、直接の接続元は全員 127.0.0.1 に見える。これで IP ごとの上限が利用者ごとに効く見込み **[未確認: トンネルを張っていない]**。`X-Forwarded-For` は使わない(左端は利用者が偽れる。サーバーは `--forwarded-allow-ips '*'` を起動時に断る)
    - `--wait-max 12`: 待ちを 15 秒未満にして、応答が SSE に切り替わらないようにする(Quick Tunnel が SSE に対応しないため)
 4. 外から確かめる: `https://<名前>.trycloudflare.com/healthz` が `{"ok":true}`
 5. つなぐ: claude.ai・Desktop・Claude Code に `https://<名前>.trycloudflare.com/mcp` を入れる([01](01_play.md))
 6. 終わったら、`cloudflared` とサーバーを Ctrl+C で止める。claude.ai のコネクタも消しておく
 
-印: 3 の起動の形(許可ホストを公開のホスト名にし、`--public-url` を https にし、`--proxy-headers` を付ける)は、127.0.0.1:8783 で Host ヘッダーを差し替えて **[確認済み]**(許可したホストは 200、許可していない `localhost:8783` は 421、自分のオリジン `https://<ホスト>` の Origin は 200、ほかの Origin は 403、`watch_url` が `https://<ホスト>/watch/...` になる)。トンネルそのものは **[未確認: インターネットに公開しないと決めていたため張っていない]**。`cloudflared` が元の Host をそのまま渡すかも **[未確認]**(421 になったら [06](06_troubleshooting.md#421-invalid-host-header))。
+印: 3 の起動の形(許可ホストを公開のホスト名にし、`--public-url` を https にする)は、127.0.0.1:8783 で Host ヘッダーを差し替えて **[確認済み]**(許可したホストは 200、許可していない `localhost:8783` は 421、自分のオリジン `https://<ホスト>` の Origin は 200、ほかの Origin は 403、`watch_url` が `https://<ホスト>/watch/...` になる)。トンネルそのものは **[未確認: インターネットに公開しないと決めていたため張っていない]**。`cloudflared` が元の Host をそのまま渡すかも **[未確認]**(421 になったら [06](06_troubleshooting.md#421-invalid-host-header))。
 
 ### 1.3 名前付きトンネルの手順(自分のドメインがあるとき)
 
@@ -71,7 +71,7 @@ ingress:
 ```
 
 ```
-prism-garden-server --allowed-hosts play.example.com,127.0.0.1:8781 --public-url https://play.example.com --proxy-headers true --forwarded-allow-ips 127.0.0.1
+prism-garden-server --allowed-hosts play.example.com,127.0.0.1:8781 --public-url https://play.example.com --client-ip-header CF-Connecting-IP
 cloudflared tunnel run prism-garden
 ```
 
@@ -135,7 +135,7 @@ cloudflared tunnel run prism-garden
 ### 2.4 Fly.io で気をつけること
 
 - **ヘルスチェックは TCP にした。** Fly の HTTP のチェックは、アプリの内部の網から届き、Host がどうなるかが文書に書かれていない。公開のホスト名でない Host だと、このサーバーは 421 を返してチェックが落ちる。HTTP のチェック(`/healthz`)にしたいときは、`[http_service.checks.headers]` で `Host = "<アプリ名>.fly.dev"` を付ける案があるが **[未確認]**
-- **利用者の IP。** Fly のプロキシは `Fly-Client-IP` と `X-Forwarded-For` を付ける。このサーバーが読むのは uvicorn が解釈する `X-Forwarded-For` だけ。`fly.toml` では `PRISM_PROXY_HEADERS=true`・`PRISM_FORWARDED_ALLOW_IPS=*` にした。この組み合わせでは uvicorn は `X-Forwarded-For` の **いちばん左** を利用者の IP とみなすので、利用者が偽の `X-Forwarded-For` を送ると IP ごとの上限をすり抜けられる(全体の上限は効く)。逆に `PRISM_PROXY_HEADERS=false` にすると、全員がプロキシの IP に見え、IP ごとの上限(同時 3 試合・10 分に 10 回)が **全員の合計** にかかってしまう。配備したら、`fly logs` のアクセスログに出る接続元の IP を見て、プロキシの範囲に絞れるか確かめる **[未確認]**。サーバーが `Fly-Client-IP` を読むように直すのが根本の対策(サーバーの担当への提案)
+- **利用者の IP。** Fly のプロキシは `Fly-Client-IP` を付ける(利用者が送った同じ名前のヘッダーはプロキシが上書きする)。`fly.toml` では `PRISM_CLIENT_IP_HEADER=Fly-Client-IP` にして、サーバーはこのヘッダーだけを読む。`X-Forwarded-For` は読まない(`PRISM_PROXY_HEADERS` は `false` のまま)。`X-Forwarded-For` の左端は利用者が偽れるので、サーバーは `PRISM_FORWARDED_ALLOW_IPS=*` を起動時に断る。Fly の機械にはプロキシを通らずには届かない前提 **[未確認: 配備していない。配備したら、偽の `Fly-Client-IP` を付けた要求で上限が外れないことを確かめる]**
 - **無通信での切断。** 2023 年に Fly が TCP の無通信の制限を撤廃したと告知している(レビュー 2.3)。このサーバーは待ちを 25 秒で返し、SSE では 15 秒ごとに ping を送るので、影響しない見込み **[未確認]**
 - **SSE がためられずに届くか** は、配備して観戦のライブで確かめる **[未確認]**
 
@@ -143,8 +143,8 @@ cloudflared tunnel run prism-garden
 
 | 配備先 | Fly.io との違い | このサーバーで変えること |
 |---|---|---|
-| Railway(Hobby、月 5 USD) | データが流れていれば 1 要求 最大 15 分、無通信 5 分で切断、要求の間 60 秒のアイドル(公式、2026-10-25 のレビューで確認)。待ちは 25 秒・ping は 15 秒なので収まる見込み。台数は 1 に固定する | 待ち受けのポートは、Railway が渡す `PORT` に合わせて環境変数 `PRISM_PORT` を設定する(サーバーは `PORT` を読まない)。`PRISM_ALLOWED_HOSTS` を Railway のドメインにする。記録を残すならボリュームを付ける |
-| Render(Free) | 15 分アクセスが無いと眠り、復帰に約 1 分。いつでも再起動されうる。**眠ると進行中の試合が消える** のでデモ専用。ディスクは消える | `PORT`(既定 10000)に合わせて `PRISM_PORT`。`PRISM_ALLOWED_HOSTS` を `<名前>.onrender.com` に。SSE がためられないかは公式に記載なし |
+| Railway(Hobby、月 5 USD) | データが流れていれば 1 要求 最大 15 分、無通信 5 分で切断、要求の間 60 秒のアイドル(公式、2026-10-25 のレビューで確認)。待ちは 25 秒・ping は 15 秒なので収まる見込み。台数は 1 に固定する | サーバーは Railway が渡す `PORT` を読む(`PRISM_PORT` があればそちらが優先)。`PRISM_HOST=0.0.0.0` と、`PRISM_ALLOWED_HOSTS` を Railway のドメインにする。利用者の IP のヘッダーは Railway の文書で確かめてから `PRISM_CLIENT_IP_HEADER` に入れる **[未確認]**。記録を残すならボリュームを付ける |
+| Render(Free) | 15 分アクセスが無いと眠り、復帰に約 1 分。いつでも再起動されうる。**眠ると進行中の試合が消える** のでデモ専用。ディスクは消える | サーバーは Render が渡す `PORT`(既定 10000)を読む。`PRISM_HOST=0.0.0.0`、`PRISM_ALLOWED_HOSTS` を `<名前>.onrender.com` に。SSE がためられないかは公式に記載なし |
 | Google Cloud Run | 最大1台を保証できず、無料枠は最小0台のときだけで、メモリの状態と両立しない(レビュー 2.3) | 第一にしない。状態を外(Redis など)に出す段階で再検討 |
 
 印: 数値は 2026-10-25 の調査とレビューのまま **[資料で確認(2026-10-25)。この手順書では読み直していない]**。どれも **[未確認: 配備していない]**。
@@ -158,25 +158,41 @@ cloudflared tunnel run prism-garden
 | 項目(引数 / 環境変数) | 既定 | 公開のときの値 |
 |---|---|---|
 | `--host` / `PRISM_HOST` | `127.0.0.1` | コンテナでは `0.0.0.0`(Dockerfile で設定済み)。トンネルなら `127.0.0.1` のまま |
-| `--port` / `PRISM_PORT` | `8781` | 配備先が決めるポート(Fly は `fly.toml` の `internal_port` = 8080) |
-| `--allowed-hosts` / `PRISM_ALLOWED_HOSTS` | `<host>:<port>`・`localhost:<port>`・`127.0.0.1:<port>` | **公開のホスト名を必ず入れる**(例 `play.example.com`)。入れないと 421。複数のドメインならカンマで並べる。ポートが付いて届くなら `play.example.com:*` |
+| `--port` / `PRISM_PORT` | `8781` | 配備先が決めるポート(Fly は `fly.toml` の `internal_port` = 8080)。`PRISM_PORT` が無く `PORT` があれば `PORT` を使う(Render・Railway) |
+| `--allowed-hosts` / `PRISM_ALLOWED_HOSTS` | `<host>:<port>`・`localhost:<port>`・`127.0.0.1:<port>` | **公開のホスト名を必ず入れる**(例 `play.example.com`)。入れないと 421。複数のドメインならカンマで並べる。ポートが付いて届くなら `play.example.com:*`。サブドメインをまとめて許すなら `*.example.com`(`example.com` 自身は含まない。Origin も `https://*.example.com` を自動で許す) |
 | `--allowed-origins` / `PRISM_ALLOWED_ORIGINS` | 許可ホストの `http(s)://` を自動で足す | 通常は空でよい。ブラウザの別のサイト(例えば別ドメインの観戦画面)から呼ばせるときだけ足す |
 | `--public-url` / `PRISM_PUBLIC_URL` | `http://<最初の許可ホスト>` | `https://play.example.com`(`watch_url` が https になる) |
-| `--proxy-headers` / `PRISM_PROXY_HEADERS` | `false` | プロキシ・トンネルの後ろでは `true` |
-| `--forwarded-allow-ips` / `PRISM_FORWARDED_ALLOW_IPS` | `127.0.0.1` | 信じるプロキシの IP(トンネルは `127.0.0.1`)。Fly は 2.4 |
+| `--client-ip-header` / `PRISM_CLIENT_IP_HEADER` | 空(直接の接続元) | **プロキシの後ろでは必ず入れる。** プロキシが上書きするヘッダーの名前: Fly は `Fly-Client-IP`、Cloudflare(トンネルを含む)は `CF-Connecting-IP`。入れないと、全員がプロキシの IP に見え、IP ごとの上限が全員の合計にかかる |
+| `--proxy-headers` / `PRISM_PROXY_HEADERS` | `false` | 通常は `false` のまま(上の `--client-ip-header` を使う)。uvicorn に `X-Forwarded-For` を解釈させるときだけ `true` |
+| `--forwarded-allow-ips` / `PRISM_FORWARDED_ALLOW_IPS` | `127.0.0.1` | `--proxy-headers true` のときに信じるプロキシの IP。`*` は起動時に断る(左端は利用者が偽れる) |
 | `--move-deadline` | 90 秒 | 1ラウンドの持ち時間 |
 | `--wait-max` | 25 秒 | 待ちの1回の上限。60 秒未満にする(Claude Code が最初のバイトを 60 秒待つため)。SSE を通さない経路では 12 |
-| `--max-matches` / `--max-matches-per-ip` | 50 / 3 | 同時に進む試合の数(全体 / IP ごと) |
+| `--max-matches` / `--max-matches-per-ip` | 50 / 3 | 同時に進む試合の数(全体 / IP ごと)。IPv6 は `--ipv6-prefix`(既定 64)の範囲ごとに数える |
+| `--max-waiting-matches` / `--max-waiting-per-ip` | 10 / 1 | 相手待ちの対人戦の数(全体 / IP ごと)。練習試合の枠は食わない |
 | `--create-rate-limit` / `--create-rate-window` | 10 回 / 600 秒 | IP ごとの作成の速さ |
-| `--idle-ttl` / `--unjoined-ttl` / `--finished-retention` | 900 / 300 / 3600 秒 | 放置された試合・相手が来ない試合・終わった試合を消すまで |
+| `--idle-ttl` / `--unjoined-ttl` / `--finished-retention` | 900 / 120 / 3600 秒 | 放置された試合・相手が来ない試合・終わった試合を消すまで |
 | `--max-spectators` / `--max-spectators-per-ip` | 100 / 10 | 観戦の SSE の同時接続 |
+| `--spectator-rate-limit` / `--spectator-rate-window` | 120 回 / 60 秒 | 観戦の API(一覧・スナップショット・記録・SSE の接続)の要求の回数(IP ごと)。超えると 429 |
+| `--shared-ranges` と `--shared-range-*` | 空 | 下の「claude.ai の利用者」を参照 |
+| `--session-idle-timeout` / `--max-sessions` / `--session-rate-limit` / `--session-rate-window` | 120 秒 / 200 / 30 回 / 600 秒 | 古い版(2026-07-28 より前、セッションあり)の MCP クライアントのセッション。新しいセッションの数を IP ごとに制限する(超えると 429)。新しい版のクライアントは数えない |
 | `--deny-same-ip-join` | `false` | `true` で、作った人と同じ IP からの参加を断る(自作自演を減らす)。同じ家・同じ会社の友だち同士も断られるので、既定は切ってある |
 | `--records-dir` / `PRISM_RECORDS_DIR` | `runs/records` | 記録の追記先。コンテナでは `/data/records`(ボリューム) |
-| `--log-level` | `info` | `debug` でも token は出ない(サーバーのテストで確認済み) |
+| `--log-level` | `info` | `debug` でも token と招待コードは出ない。応答の中身を書くロガー(`sse_starlette`・`mcp` など)は、設定に関わらず INFO 以上に固定している(古い版のクライアントでもサーバーのテストで確認済み) |
 
-**claude.ai の利用者は同じ IP に見える。** claude.ai と Claude Desktop のコネクタは、Anthropic のクラウド(調査時点で `160.79.104.0/21`)からつなぐ。つまり、claude.ai から遊ぶ人は全員、少数の同じ IP に見え、IP ごとの上限(同時 3 試合、10 分に 10 回の作成)を **claude.ai の利用者全員で分け合う** ことになる。claude.ai の利用者を想定するなら、`--max-matches-per-ip` と `--create-rate-limit` を全体の上限に近い値まで上げ、全体の上限(`--max-matches`)で守るのが現実的。**[未確認: claude.ai がどの IP からつないでくるかは、実際の接続で確かめる]**
+**claude.ai の利用者は同じ IP に見える。** claude.ai と Claude Desktop のコネクタは、Anthropic のクラウド(調査時点で `160.79.104.0/21`)からつなぐ。つまり、claude.ai から遊ぶ人は全員、少数の同じ IP に見え、IP ごとの上限(同時 3 試合、10 分に 10 回の作成)を **claude.ai の利用者全員で分け合う** ことになる。そこで、範囲ごとに大きな枠を設ける設定がある。
 
-印: 環境変数での設定(`PRISM_PORT`・`PRISM_ALLOWED_HOSTS`・`PRISM_PUBLIC_URL`・`PRISM_RECORDS_DIR`・`PRISM_PROXY_HEADERS`・`PRISM_FORWARDED_ALLOW_IPS`)が効くことは **[確認済み]**(起動のログの許可ホスト、Host と Origin の検査、`watch_url`、記録の書き出し先で)。
+| 項目 | 既定 | 勧める値(claude.ai を入口にするとき) |
+|---|---|---|
+| `--shared-ranges` | 空(使わない) | `160.79.104.0/21` |
+| `--shared-range-max-matches` | 30 | 全体の上限(`--max-matches`、既定 50)の半分ほど。30 のまま |
+| `--shared-range-max-waiting` | 5 | 5(相手待ちの対人戦) |
+| `--shared-range-create-rate-limit` | 100(600 秒あたり) | 100 |
+| `--shared-range-max-spectators` | 50 | 観戦は利用者のブラウザから来るので、通常は効かない。50 のまま |
+| `--shared-range-session-rate-limit` | 300(600 秒あたり) | 300 |
+
+範囲に入る IP は、範囲全体で1つの枠として数える(IP ごとの上限の代わり)。範囲を名乗れないよう、利用者の IP は偽れない形(直接の接続元か `--client-ip-header`)で取っていることが前提。範囲の中では、全体の上限・持ち時間・相手待ちの TTL で守る。**[未確認: claude.ai が実際にどの IP からつないでくるかは、実際の接続で確かめる。範囲は Anthropic の文書で最新の値を確かめる]**
+
+印: `PORT` の読み込み・`--client-ip-header`・`*.example.com`・`--shared-ranges`・相手待ちの上限・古い版のセッションの上限・`*` の拒否は、サーバーのテスト(`tests/server/test_review_fixes.py`)で **[確認済み]**。環境変数での設定(`PRISM_PORT`・`PRISM_ALLOWED_HOSTS`・`PRISM_PUBLIC_URL`・`PRISM_RECORDS_DIR`・`PRISM_PROXY_HEADERS`・`PRISM_FORWARDED_ALLOW_IPS`)が効くことは **[確認済み]**(起動のログの許可ホスト、Host と Origin の検査、`watch_url`、記録の書き出し先で)。
 
 ## 4 安全の確認リスト
 
@@ -196,9 +212,10 @@ cloudflared tunnel run prism-garden
 
 ### 4.3 大量作成・資源の食いつぶし
 
-- [ ] `--max-matches`・`--max-matches-per-ip`・`--create-rate-limit`・`--unjoined-ttl`・`--idle-ttl`・`--max-spectators` を、公開の規模に合わせて決めた
-- [ ] 利用者の実の IP が取れていることを確かめた(トンネル: 1.2、Fly: 2.4)。取れていないと、IP ごとの上限が全員の合計にかかる
-- [ ] claude.ai の利用者が同じ IP に見えることを踏まえて上限を決めた(3 章)
+- [ ] `--max-matches`・`--max-matches-per-ip`・`--max-waiting-matches`・`--create-rate-limit`・`--unjoined-ttl`・`--idle-ttl`・`--max-spectators`・`--spectator-rate-limit` を、公開の規模に合わせて決めた
+- [ ] 利用者の実の IP が取れていることを確かめた(`--client-ip-header`。トンネル: 1.2、Fly: 2.4)。取れていないと、IP ごとの上限が全員の合計にかかる
+- [ ] claude.ai の利用者が同じ IP に見えることを踏まえ、`--shared-ranges` と範囲の枠を決めた(3 章)
+- [ ] 配備先(Cloudflare など)のレート制限も併用するか決めた(このサーバーの上限は1台の中だけで数える)
 - [ ] 配備先の台数が 1 であること(`fly scale show`)
 
 ### 4.4 ログに token を出さない
@@ -210,7 +227,8 @@ cloudflared tunnel run prism-garden
 ### 4.5 記録に個人情報を入れない
 
 - [ ] 記録(`matches-YYYY-MM-DD.jsonl`・`record.json`)には、表示名・一言(280 文字まで)・手が入る。token と招待コードは入らない(テストで確認済み)。IP アドレスも入らない
-- [ ] 表示名と一言は誰でも自由に書ける。個人情報を書かないよう案内し、観戦画面と記録で公開されることを書いた
+- [ ] 表示名(英数字と `_` `-` の 16 文字まで)と一言(日本語など何語でも、280 文字まで。制御文字と改行は空白にする)は誰でも自由に書ける。個人情報を書かないよう案内し、観戦画面と記録で公開されることを書いた。どちらも相手の LLM には届かない(観戦と記録だけ)
+- [ ] 記録のファイルは日ごとに追記するだけで、大きさの上限も古いものの整理もない。ディスクの使用量を見て、古い日のファイルを消す手順を決めた
 - [ ] 記録をどこまで残すか(保存期間・消す手順・頼まれたら消すか)を決めた。消すときは jsonl の該当の行を消す
 - [ ] 記録のファイルをリポジトリに入れない(`runs/` は `.gitignore` 済み、`.dockerignore` でも除外)
 

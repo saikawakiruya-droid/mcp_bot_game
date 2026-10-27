@@ -18,13 +18,14 @@ primary_region = "nrt"            # Tokyo. Pick the region closest to your playe
   PRISM_ALLOWED_HOSTS = "REPLACE-ME-prism-garden.fly.dev"
   # Used for watch_url in tool responses.
   PRISM_PUBLIC_URL = "https://REPLACE-ME-prism-garden.fly.dev"
-  # Real client IPs for the per-IP limits. Fly Proxy sends X-Forwarded-For.
-  # "*" makes uvicorn take the LEFTMOST X-Forwarded-For entry, which a client can forge
-  # (per-IP limits can then be bypassed; the global limits still hold). Without proxy
-  # headers, every player looks like the proxy and the per-IP limits act as global limits.
-  # Narrow this to the proxy's addresses once you have checked them (see the guide).
-  PRISM_PROXY_HEADERS = "true"
-  PRISM_FORWARDED_ALLOW_IPS = "*"
+  # Real client IPs for the per-IP limits: read only Fly-Client-IP, which Fly Proxy sets and
+  # overwrites (clients cannot forge it). X-Forwarded-For is NOT used: its leftmost entry is
+  # client-controlled, and the server refuses PRISM_FORWARDED_ALLOW_IPS="*".
+  PRISM_CLIENT_IP_HEADER = "Fly-Client-IP"
+  PRISM_PROXY_HEADERS = "false"
+  # claude.ai / Claude Desktop connectors all come from Anthropic's range; give it one larger bucket
+  # instead of the per-IP limits (check the current range in Anthropic's docs). See the guide, section 3.
+  # PRISM_SHARED_RANGES = "160.79.104.0/21"
   PRISM_RECORDS_DIR = "/data/records"
   PRISM_LOG_LEVEL = "info"
   # Optional limits (defaults shown in the guide), e.g.:

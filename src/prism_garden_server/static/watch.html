@@ -5,14 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>プリズム・ガーデン 観戦</title>
-<script>
-  // /watch/{id} のようにサーバーの道筋で配られたときは、静的ファイルを /static/ から読む。
-  // watch.html を直接開いたとき(…/watch.html)は、このファイルの隣から読む。
-  (function () {
-    var p = location.pathname;
-    if (!/\.html$/.test(p) && p.indexOf('/static/') < 0) document.write('<base href="/static/">');
-  })();
-</script>
 <link rel="stylesheet" href="css/common.css">
 <link rel="stylesheet" href="css/watch.css">
 <script type="module" src="js/watch.js"></script>

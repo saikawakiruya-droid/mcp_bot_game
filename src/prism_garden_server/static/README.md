@@ -10,7 +10,7 @@
 | `/watch/{spectate_id}` | `watch.html` | 観戦。ライブなら SSE で追い、終局済みなら組全体の記録を再生する |
 | `/static/watch.html?record=<URL>` | `watch.html` | 記録の JSON を読み込んで再生する(サーバーの API なしで動く) |
 
-`/` と `/watch/{id}` で配られたときは、ページの先頭の小さなスクリプトが `<base href="/static/">` を入れ、CSS と JS を `/static/` から読む。`…/watch.html` のように直接開いたときは、ファイルの隣から読む。
+`/` と `/watch/{id}` で配られたときは、サーバーが HTML の `<head>` の直後に `<base href="/static/">` を入れて返し、CSS と JS を `/static/` から読む(ページにインラインのスクリプトは置かない。CSP の `script-src` は `'self'` だけ)。`…/watch.html` のように直接開いたときは、ファイルの隣から読む。
 
 ### watch の引数
 
