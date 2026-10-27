@@ -274,6 +274,31 @@ class TestTimeoutInfo(unittest.TestCase):
         self.assertIn("15 rounds", RULES_SUMMARY.format(rounds=15))  # 従来の使い方も動く
 
 
+class TestSpectatorView(unittest.TestCase):
+    """軽微-11: 観戦用の状態は、未提出の手を見せず、出したかどうかだけを示す。"""
+
+    def test_spectator_view_hides_pending_moves(self):
+        m = Match(7)
+        before = m.spectator_view()
+        self.assertEqual(before["submitted"], {"red": False, "blue": False})
+        cell = next(c for c in ("E4", "F4", "D4", "E6") if m.is_legal({"action": "place", "cell": c, "mirror": "slash"}))
+        m.submit("red", {"action": "place", "cell": cell, "mirror": "slash"}, comment="secret plan")
+        after = m.spectator_view()
+        self.assertEqual(after["submitted"], {"red": True, "blue": False})
+        after["submitted"] = before["submitted"]
+        self.assertEqual(after, before)
+        s = json.dumps(m.spectator_view())
+        self.assertNotIn("secret", s)
+        for k in ("board", "light", "mirrors", "crystals", "locked_next", "beams", "lit", "points", "score"):
+            self.assertIn(k, before)
+        m.submit("blue", "pass")
+        self.assertIn(cell, [x["cell"] for x in m.spectator_view()["mirrors"]])
+        while not m.finished:
+            m.submit("red", "pass")
+            m.submit("blue", "pass")
+        self.assertIn("result", m.spectator_view())
+
+
 class TestComments(unittest.TestCase):
     """中-4: 相手の一言は、既定では相手の観測に入れない(観戦と記録だけ)。"""
 
