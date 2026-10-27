@@ -40,10 +40,9 @@ def replay(record: dict) -> Match:
     m = Match(record["seed"], rounds=record["max_rounds"], timeout_forfeit=record.get("timeout_forfeit"),
               auto_resolve=False)
     for h in record["rounds"]:
-        for rj in h.get("rejected", []):
-            res = m.submit(rj["color"], rj["move"])
-            if res["ok"]:
-                raise ValueError("round %d: a move recorded as rejected was legal on replay" % h["round"])
+        # 断られた手は出し直さず、記録の内容をそのまま写す(記録用に切り詰めた入力は、
+        # 出し直すと合法な手に変わることがあるため)。再現は受け付けた手だけで行う
+        m._copy_rejections(h)
         for c in COLORS:
             if h["status"][c] == "timeout":
                 continue

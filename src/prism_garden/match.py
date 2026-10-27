@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+import json
+
 from . import views
 from .core import (DEFAULT_ROUNDS, PASS, cellname, check_move, decide_winner, init_board,
                    legal_moves, score, step)
@@ -136,6 +138,10 @@ class Match:
             out["resolved"] = True
             out["result"] = self.resolve_round()
         return out
+
+    def _copy_rejections(self, h: dict) -> None:
+        """記録の再現用: 断られた手の記録を、出し直さずにそのまま写す。"""
+        self._rejected.extend(json.loads(json.dumps(h.get("rejected", []))))
 
     def resolve_round(self) -> dict:
         """今のラウンドを解決する。出されていない手は pass(期限切れ)として扱う。"""
