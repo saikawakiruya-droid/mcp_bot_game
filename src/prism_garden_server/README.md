@@ -23,8 +23,8 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 
 - MCP: `http://127.0.0.1:8781/mcp`(Claude Code なら `claude mcp add --transport http prism http://127.0.0.1:8781/mcp`、または `--mcp-config` に `{"mcpServers":{"prism":{"type":"http","url":"http://127.0.0.1:8781/mcp"}}}`)
 - 観戦: `http://127.0.0.1:8781/`
-- 必ず1プロセス・1ワーカーで動かす。試合はメモリにあるので、`--workers 2`・`WEB_CONCURRENCY=2`・複数台では壊れる。起動時に検査して断る(`--reload` の子プロセスも断る)
-- 既定は 127.0.0.1 だけで待ち受ける。公開するときは `--host 0.0.0.0` に加えて、`--allowed-hosts` に公開のホスト名を必ず入れる(入れないと Host の検査で 421 になる)。リバースプロキシの後ろでは `--proxy-headers true --forwarded-allow-ips <プロキシの IP>` で実の IP を取る(IP ごとの上限に使う)
+- 必ず1プロセス・1ワーカー・1台で動かす。試合はメモリにあるので、`--workers 2`・`WEB_CONCURRENCY=2`・`gunicorn -w 4`・複数台では壊れる。起動時に、ワーカーの指定(uvicorn と gunicorn の形、`GUNICORN_CMD_ARGS`)と子プロセスでの起動を検査して断る(`--reload` の子プロセスも断る)。台数は検出できないので、配備先で1台に固定する(Fly.io なら `fly scale count 1`)
+- 既定は 127.0.0.1 だけで待ち受ける。公開するときは `--host 0.0.0.0` に加えて、`--allowed-hosts` に公開のホスト名を必ず入れる(入れないと Host の検査で 421 になる)。リバースプロキシの後ろでは `--client-ip-header <プロキシが上書きするヘッダー>`(Fly は `Fly-Client-IP`、Cloudflare は `CF-Connecting-IP`)で実の IP を取る(IP ごとの上限に使う)。`X-Forwarded-For` の左端は利用者が偽れるので使わず、`--forwarded-allow-ips '*'` は起動時に断る。配備先が渡す `PORT` も読む(`PRISM_PORT` が優先)
 
 ## ツール
 
@@ -34,11 +34,11 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 |---|---|---|
 | `get_rules(match_id?, player_token?)` | 読み取り | ルールの要約、補足、手の形、進め方、ボットの強さ、持ち時間。試合を渡すと、その試合の設定(ラウンド数)を入れた要約(エンジンの `rules_summary()`)を返す。作成・参加の応答にも `rules` として入る |
 | `create_practice_match(bot, pair, rounds, player_name)` | 書き込み | 練習用ボットとの試合。`bot` は `random`・`greedy`(easy)・`diff`(medium)・`look`(hard、既定)・`look20`(hardest)。すぐに始まり、作った側が1試合目の赤 |
-| `create_match(pair, rounds, player_name)` | 書き込み | 対人戦。`match_id` と `invite_code` を相手に渡す |
+| `create_match(pair, rounds, player_name)` | 書き込み | 対人戦。`match_id` と `invite_code` を相手に渡す。相手が来る前の `resign` は取り消し(勝敗なし) |
 | `join_match(match_id, invite_code, player_name)` | 書き込み | 対人戦の2つ目の席。招待コードは1回きり。自分の token を渡すと断る |
 | `get_state(match_id, player_token)` | 読み取り | 今の観測(待たない) |
 | `preview(..., action, cell, mirror, opponent_action, ...)` | 読み取り | そのラウンドの結果の試算。相手の手は省略すると pass |
-| `submit_move(match_id, player_token, round, action, cell, mirror, comment, move_key)` | 書き込み・冪等 | 手を出す。`round` は必須(古いラウンドの出し直しが次のラウンドに使われないため)。同じラウンドの同じ手、同じ `move_key` の再送は何も変えずに前の結果を返す |
+| `submit_move(match_id, player_token, round, action, cell, mirror, comment, move_key)` | 書き込み・冪等 | 手を出す。`round` は必須(古いラウンドの出し直しが次のラウンドに使われないため)。同じラウンドの同じ手、同じ `move_key` の再送は何も変えずに前の結果を返す。`move_key` は同じ試合・ラウンドの中でだけ照合し、別のラウンドで使った鍵は `move_key_reused` で断る(黙って「出したこと」にしない)。一言(`comment`)は何語でもよく、制御文字・改行・書字方向の制御は空白にし、280 文字まで |
 | `wait_for_update(match_id, player_token, known_round, known_game, timeout_seconds)` | 読み取り | 最大 25 秒の待ち。副作用なし。新しい決着・自分の番・次の試合・終局で、すぐ返す |
 | `next_game(match_id, player_token)` | 書き込み・冪等 | 2試合1組で、1試合目の後に2試合目を始める合図 |
 | `resign(match_id, player_token)` | 破壊的 | 投了。組の場合も組の負け |
@@ -75,13 +75,17 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 | 識別子 | `match_id`(席の操作に使う)・`invite_code`(参加の鍵、1回きり)・`player_token`(席の鍵)・`spectate_id`(観戦用。match_id とも別)。どれも `secrets.token_urlsafe` |
 | 秘密の扱い | token と招待コードは SHA-256 だけを持ち、`secrets.compare_digest` で比べる。ログ・記録・観戦の応答に平文を出さない(試験で DEBUG のログまで確かめた)。エラーは「match_id か token が違う」とだけ言い、どちらかを言わない |
 | 席の乗っ取り | 観戦の API は `spectate_id` でしか引けず、`match_id` も招待コードも出さない。同じ token で両方の席は取れない(`join_match` に自分の token を渡すと断る)。認証がないので、同じ人が別の接続で両方の席を取ることは完全には防げない。`--deny-same-ip-join true` で作成者と同じ IP の参加を断れる(手元の試験では切っておく) |
+| 利用者の IP と数える単位 | IP は直接の接続元か、`client_ip_header` で指定したヘッダー(プロキシが上書きするもの)。IPv4 はアドレスごと、IPv6 は `/64`(`ipv6_prefix`)ごと、IPv4 射影アドレスは IPv4 として数える。`shared_ranges`(例 claude.ai の送信元 `160.79.104.0/21`)に入る IP は、範囲全体で1つの大きな枠(`shared_range_*`)で数える |
 | 作成のレート | IP ごとに `create_rate_limit` 回 / `create_rate_window` 秒(既定 10 回 / 600 秒) |
-| 同時の試合数 | 全体 `max_matches`(50)、IP ごと `max_matches_per_ip`(3。参加した側も数える) |
-| TTL | 進行中は最後の着手から `idle_ttl`(900 秒)、相手が来ない試合は `unjoined_ttl`(300 秒)。終わった試合は `finished_retention`(3600 秒)の間だけ観戦用に残す |
+| 同時の試合数 | 全体 `max_matches`(50)、IP ごと `max_matches_per_ip`(3。参加した側も数える)。相手待ちの対人戦は別に、全体 `max_waiting_matches`(10)、IP ごと `max_waiting_per_ip`(1) |
+| 古い版のセッション | 2026-07-28 より前の版(セッションあり)の MCP クライアントは、セッションの寿命を `session_idle_timeout`(120 秒)、全体 `max_sessions`(200)、IP ごとの新しいセッションを `session_rate_limit` 本 / `session_rate_window` 秒(30 / 600)まで(超えると 429)。新しい版はセッションを使わないので数えない |
+| 表示名 | 英数字と `_` `-` の 16 文字まで。**相手のプレイヤーの観測と結果には入れない**(相手が書いた文なので、一言と同じく観戦と記録にだけ出す。相手については `opponent_kind`(human/bot)だけを返す) |
+| TTL | 進行中は最後の着手から `idle_ttl`(900 秒)、相手が来ない試合は `unjoined_ttl`(120 秒)。終わった試合は `finished_retention`(3600 秒)の間だけ観戦用に残す |
 | 持ち時間 | 1ラウンド `move_deadline`(仮に 90 秒)。過ぎると出していない側を pass(timeout)として解決する。3ラウンド続けて timeout で不戦敗(エンジンの規則) |
-| 観戦の接続数 | SSE の同時接続を全体 `max_spectators`(100)、IP ごと `max_spectators_per_ip`(10)まで。超えると 503 |
-| 入力の制約 | ツールの引数を pydantic で制限(マス `^[A-I][1-9]$`、action と mirror は列挙、token・ID は ASCII の英数字と `_-` で長さの上限、一言は印字できる ASCII で 280 文字まで、名前は 32 文字まで、`timeout_seconds` は 1〜25)。MCP の本文は `max_body_bytes`(64 KiB)まで |
-| Host と Origin | 自前のミドルウェアで全経路(MCP と観戦)を検査し、さらに SDK の `TransportSecuritySettings` にも同じリストを渡す。許可するオリジンには、許可したホストの `http(s)://<host>`(自分のオリジン)を自動で足す。Origin が無い要求(MCP クライアント)は通す。悪い Host は 421、悪い Origin は 403 |
+| 観戦の接続数と回数 | SSE の同時接続を全体 `max_spectators`(100)、IP ごと `max_spectators_per_ip`(10)まで(超えると 503)。観戦の API の要求は IP ごとに `spectator_rate_limit` 回 / `spectator_rate_window` 秒(120 / 60。超えると 429)。スナップショットと記録の JSON は版ごとに1回だけ作り、使い回す |
+| 入力の制約 | ツールの引数を pydantic で制限(マス `^[A-I][1-9]$`、action と mirror は列挙、token・ID は ASCII の英数字と `_-` で長さの上限、一言は 280 文字まで、名前は英数字と `_-` の 16 文字まで、整数は真偽値や文字列を受け付けない、`timeout_seconds` は 1〜25)。MCP の本文は `max_body_bytes`(64 KiB)まで |
+| Host と Origin | 自前のミドルウェアで全経路(MCP と観戦)を検査し、さらに SDK の `TransportSecuritySettings` にも同じリストを渡す(`*.example.com` を使うときは SDK の検査を切り、自前の検査に一本化する)。許可するオリジンには、許可したホストの `http(s)://<host>`(自分のオリジン)を自動で足す。Origin が無い要求(MCP クライアント)は通す。悪い Host は 421、悪い Origin は 403、Host か Origin が2つ以上なら 400 |
+| ログ | `sse_starlette`・`mcp`・`httpx`・`httpcore` のロガーは、ログの設定に関わらず INFO 以上に固定する(DEBUG では送る SSE の中身、つまり token と招待コードを書くため)。古い版のクライアントでも、DEBUG で token が出ないことを試験で確かめた |
 | 複数ワーカー | 起動時に検査して断る(上記) |
 
 ## 観戦の API
@@ -94,7 +98,7 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 | `GET /api/matches/{spectate_id}` | スナップショット(下) |
 | `GET /api/matches/{spectate_id}/events` | SSE。変化のたびに `event: snapshot`(data はスナップショット全体)、`id:` は試合ごとの連番(スナップショットの `version`)。`Last-Event-ID`(または `?lastEventId=`)で再接続すると、それより新しければすぐ最新を送り、同じなら次の変化まで待つ。15 秒ごとに `: ping`。終局で最後のスナップショットの後に `event: end` を送って閉じる。`retry: 3000` |
 | `GET /api/matches/{spectate_id}/record.json` | 組全体の記録(ダウンロード)。終局前に呼ぶと、決着したラウンドまでの記録を返す |
-| `GET /`、`GET /watch/{spectate_id}` | `static/index.html`、`static/watch.html`(今は仮のページ。観戦画面の担当が置き換える) |
+| `GET /`、`GET /watch/{spectate_id}` | `static/index.html`、`static/watch.html`(観戦画面の担当が作ったもの)。サーバーが `<head>` の直後に `<base href="/static/">` を入れて返すので、CSS と JS は `/static/` から読まれる。ページにインラインのスクリプトは置かず、CSP の `script-src` は `'self'` だけ(一言・名前を誤って HTML として入れても動かないように) |
 | `GET /static/{path}` | `static/` の中のファイル(英数字の名前と決まった拡張子だけ) |
 | `GET /healthz` | `{"ok": true}` |
 
@@ -125,23 +129,30 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 | 引数 | 既定 | 内容 |
 |---|---|---|
 | `--host` / `--port` | `127.0.0.1` / `8781` | 待ち受け |
-| `--allowed-hosts` | `<host>:<port>, localhost:<port>, 127.0.0.1:<port>` | 許可する Host。`example.com:*` の形も可 |
+| `--allowed-hosts` | `<host>:<port>, localhost:<port>, 127.0.0.1:<port>` | 許可する Host。`example.com:*`(ポートは任意)、`*.example.com`(1段以上のサブドメイン)の形も可 |
 | `--allowed-origins` | (許可ホストの http/https) | 追加で許可する Origin |
 | `--public-url` | `http://<最初の許可ホスト>` | 観戦の URL(`watch_url`)の先頭 |
-| `--proxy-headers` / `--forwarded-allow-ips` | `false` / `127.0.0.1` | リバースプロキシの X-Forwarded-For を信じるか |
+| `--client-ip-header` | 空 | 利用者の IP を読むヘッダー(`Fly-Client-IP`、`CF-Connecting-IP` など、プロキシが上書きするものだけ)。空なら直接の接続元 |
+| `--proxy-headers` / `--forwarded-allow-ips` | `false` / `127.0.0.1` | uvicorn に X-Forwarded-For を解釈させるか(通常は使わない)。`*` は断る |
 | `--move-deadline` | 90 | 1ラウンドの持ち時間(秒) |
 | `--wait-max` | 25 | 待ちの1回の上限(秒) |
 | `--max-rounds` | 15 | 作成時に選べるラウンド数の上限(既定もこれ) |
 | `--bot-delay-min` / `--bot-delay-max` | 0.5 / 2.0 | 練習用ボットが手を出すまでの秒数 |
 | `--tick-interval` | 0.25 | 期限・TTL・ボットを見回る間隔 |
-| `--idle-ttl` / `--unjoined-ttl` / `--finished-retention` | 900 / 300 / 3600 | 上記 |
+| `--idle-ttl` / `--unjoined-ttl` / `--finished-retention` | 900 / 120 / 3600 | 上記 |
 | `--max-finished-kept` | 200 | 終わった試合をメモリに残す数 |
 | `--max-matches` / `--max-matches-per-ip` | 50 / 3 | 同時の試合数 |
 | `--create-rate-limit` / `--create-rate-window` | 10 / 600 | 作成のレート |
 | `--max-spectators` / `--max-spectators-per-ip` | 100 / 10 | 観戦の接続数 |
+| `--max-waiting-matches` / `--max-waiting-per-ip` | 10 / 1 | 相手待ちの対人戦の数 |
+| `--ipv6-prefix` | 64 | IPv6 をまとめて数える範囲の長さ |
+| `--spectator-rate-limit` / `--spectator-rate-window` | 120 / 60 | 観戦の API の要求の回数(IP ごと) |
+| `--shared-ranges` | 空 | 範囲ごとの大きな枠で数える IP の範囲(例 `160.79.104.0/21`。手順書 03 の 3 章) |
+| `--shared-range-max-matches` / `--shared-range-max-waiting` / `--shared-range-create-rate-limit` / `--shared-range-max-spectators` / `--shared-range-session-rate-limit` | 30 / 5 / 100 / 50 / 300 | 範囲の枠 |
+| `--session-idle-timeout` / `--max-sessions` / `--session-rate-limit` / `--session-rate-window` | 120 / 200 / 30 / 600 | 古い版の MCP クライアントのセッション |
 | `--max-body-bytes` | 65536 | MCP の要求の本文の上限 |
 | `--deny-same-ip-join` | false | 作成者と同じ IP の参加を断る |
-| `--records-dir` | `runs/records` | 記録の追記先 |
+| `--records-dir` | `runs/records` | 記録の追記先。日ごとの jsonl に追記するだけで、大きさの上限も整理もないので、古い日のファイルは運用で消す |
 | `--log-level` | `info` | ログの細かさ |
 
 ## ファイル
@@ -151,7 +162,8 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 | `config.py` | 設定(環境変数と引数) |
 | `arena.py` | 対戦の場。MCP を知らない核: 作成・参加・席の確認・手・待ち・期限・TTL・上限・観戦のスナップショット・記録 |
 | `tools.py` | MCP のツール(薄い入口) |
-| `web.py` | 観戦の HTTP・SSE・静的ファイル、Host と Origin の検査 |
+| `web.py` | 観戦の HTTP・SSE・静的ファイル、Host と Origin の検査、古い版のセッションの上限 |
+| `netlimits.py` | 利用者の IP の取り方、上限を数える単位(IPv6 の /64、共有の範囲)、回数の数え方 |
 | `app.py` | ASGI アプリの組み立て、複数ワーカーの検査 |
 | `cli.py`、`__main__.py` | 入口のコマンド |
 | `static/` | 観戦のページ(今は仮) |
