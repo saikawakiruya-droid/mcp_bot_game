@@ -1,0 +1,24 @@
+# Keep the image small and free of local data. Only pyproject.toml and src/ are copied.
+.git
+.gitignore
+.gitattributes
+.venv
+venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+runs
+dist
+build
+*.egg-info
+docs
+experiments
+tests
+fly.toml
+server.json
+Dockerfile
+.dockerignore
+.env
+.env.*
+*.log
+*.jsonl
