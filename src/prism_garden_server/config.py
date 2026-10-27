@@ -151,6 +151,58 @@ class ServerConfig:
                 raise ValueError("allowed_hosts: bad entry %r" % h)
 
 
+# --help に出す説明(英語)。既定値と環境変数の名前は自動で足す
+HELP = {
+    "host": "address to listen on (keep 127.0.0.1 unless behind a proxy or in a container)",
+    "port": "port to listen on (PORT is also read when PRISM_PORT is not set)",
+    "allowed_hosts": "allowed Host headers: example.com, example.com:* (any port), *.example.com (subdomains)",
+    "allowed_origins": "extra allowed Origin headers (the allowed hosts' http/https origins are always allowed)",
+    "public_url": "public base URL used for watch_url (e.g. https://play.example.com)",
+    "client_ip_header": "header the proxy overwrites with the client IP (Fly-Client-IP, CF-Connecting-IP); "
+                        "empty = use the direct peer",
+    "proxy_headers": "let uvicorn read X-Forwarded-For (normally keep false and use --client-ip-header)",
+    "forwarded_allow_ips": "proxy IPs trusted for X-Forwarded-For when --proxy-headers is true ('*' is refused)",
+    "move_deadline": "seconds per round; a missing move counts as pass",
+    "wait_max": "maximum seconds one wait_for_update call waits (keep under 60)",
+    "max_rounds": "maximum (and default) rounds per game, 1-15",
+    "bot_delay_min": "practice bot: minimum seconds before it moves",
+    "bot_delay_max": "practice bot: maximum seconds before it moves",
+    "tick_interval": "seconds between checks of deadlines, TTLs and bot moves",
+    "idle_ttl": "seconds without a move before a match in progress is closed",
+    "unjoined_ttl": "seconds a two-player match waits for the opponent to join",
+    "finished_retention": "seconds a finished match stays in memory for spectators",
+    "max_finished_kept": "maximum number of finished matches kept in memory",
+    "max_matches": "maximum matches in progress (all kinds)",
+    "max_matches_per_ip": "maximum matches in progress per IP (IPv6 per --ipv6-prefix)",
+    "create_rate_limit": "matches one IP may create per --create-rate-window",
+    "create_rate_window": "window in seconds for --create-rate-limit",
+    "max_spectators": "maximum spectator SSE connections",
+    "max_spectators_per_ip": "maximum spectator SSE connections per IP",
+    "max_practice_matches": "maximum practice matches in progress (separate pool)",
+    "max_pvp_matches": "maximum two-player matches in progress, including waiting ones (separate pool)",
+    "max_waiting_matches": "maximum two-player matches waiting for an opponent",
+    "max_waiting_per_ip": "maximum waiting two-player matches per IP",
+    "ipv6_prefix": "IPv6 addresses are counted per prefix of this length",
+    "spectator_rate_limit": "spectator API requests per IP per --spectator-rate-window",
+    "spectator_rate_window": "window in seconds for --spectator-rate-limit",
+    "shared_ranges": "IP ranges counted as one large bucket (e.g. claude.ai: 160.79.104.0/21)",
+    "shared_range_max_matches": "shared range: maximum matches in progress",
+    "shared_range_max_waiting": "shared range: maximum waiting two-player matches",
+    "shared_range_create_rate_limit": "shared range: matches created per --create-rate-window",
+    "shared_range_max_spectators": "shared range: maximum spectator SSE connections",
+    "shared_range_session_rate_limit": "shared range: new legacy MCP sessions per --session-rate-window",
+    "shared_range_max_sessions": "shared range: maximum live legacy MCP sessions",
+    "session_idle_timeout": "seconds an idle legacy (pre-2026-07-28) MCP session lives",
+    "max_sessions": "maximum live legacy MCP sessions in total",
+    "session_rate_limit": "new legacy MCP sessions per IP per --session-rate-window",
+    "max_sessions_per_ip": "maximum live legacy MCP sessions per IP",
+    "session_rate_window": "window in seconds for the session rate limits",
+    "max_body_bytes": "maximum MCP request body size in bytes",
+    "deny_same_ip_join": "refuse joins from the creator's IP (breaks players sharing one IP, e.g. claude.ai)",
+    "records_dir": "folder where finished matches are appended (one JSONL file per UTC day)",
+    "log_level": "log level (debug never prints tokens)",
+}
+
 def _convert(kind, raw: str):
     if kind is bool:
         v = raw.strip().lower()
@@ -192,18 +244,23 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="prism-garden-server",
         description="Prism Garden MCP server (Streamable HTTP at /mcp, spectator pages at /).")
+    defaults = ServerConfig()
     for f in fields(ServerConfig):
         kind = _kind(f)
         opt = "--" + f.name.replace("_", "-")
         env = ENV_PREFIX + f.name.upper()
+        d = getattr(defaults, f.name)
+        shown = ",".join(d) if isinstance(d, list) else d
+        text = "%s (default: %s; env %s)" % (HELP.get(f.name, ""), shown if shown != "" else "empty", env)
+        text = text.replace("%", "%%")
         if kind is bool:
             p.add_argument(opt, dest=f.name, default=None, type=lambda s: _convert(bool, s),
-                           metavar="true|false", help="env %s" % env)
+                           metavar="true|false", help=text)
         elif kind == "list":
             p.add_argument(opt, dest=f.name, default=None, type=lambda s: _convert("list", s),
-                           metavar="A,B", help="comma separated; env %s" % env)
+                           metavar="A,B", help=text + " comma separated")
         else:
-            p.add_argument(opt, dest=f.name, default=None, type=kind, help="env %s" % env)
+            p.add_argument(opt, dest=f.name, default=None, type=kind, help=text)
     return p
 
 

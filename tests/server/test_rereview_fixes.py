@@ -255,5 +255,17 @@ class N7N8N9Test(unittest.IsolatedAsyncioTestCase):
             await arena.aclose()
 
 
+class HelpTextTest(unittest.TestCase):
+    def test_help_shows_description_default_and_env_for_every_setting(self):
+        from dataclasses import fields
+        from prism_garden_server.config import HELP, build_parser
+        text = " ".join(build_parser().format_help().split())
+        for f in fields(ServerConfig):
+            self.assertTrue(HELP.get(f.name), f.name)
+            self.assertIn("env PRISM_" + f.name.upper(), text)
+        self.assertIn("(default: 8781; env PRISM_PORT)", text)
+        self.assertIn("(default: 56; env PRISM_IPV6_PREFIX)", text)
+
+
 if __name__ == "__main__":
     unittest.main()
