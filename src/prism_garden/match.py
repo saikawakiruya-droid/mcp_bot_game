@@ -40,6 +40,7 @@ RULES_SUMMARY = (
     "Highest total after the last round wins; ties go to the higher last-round score, then to more rounds won, else draw. "
     "An illegal move is rejected and you may submit again; a move that is not submitted in time counts as pass."
 )
+RULES_FORFEIT_SENTENCE = " A player who misses {n} rounds in a row (no move submitted in time) loses the match by forfeit."
 
 
 class MatchFinished(RuntimeError):
@@ -81,6 +82,13 @@ class Match:
         self._rejected_count = {"red": 0, "blue": 0}
         self._timeouts = {"red": 0, "blue": 0}
         self._forfeit: dict | None = None
+
+    def rules_summary(self) -> str:
+        """この試合の設定(ラウンド数・期限切れの不戦敗)を入れた英語のルールの要約。"""
+        text = RULES_SUMMARY.format(rounds=self.max_rounds)
+        if self.timeout_forfeit is not None:
+            text += RULES_FORFEIT_SENTENCE.format(n=self.timeout_forfeit)
+        return text
 
     # ------------------------------------------------------------ 状態
     @property
@@ -296,6 +304,8 @@ class Match:
             "rounds_left": max(0, self.max_rounds - len(self.history)),
             "finished": self.finished,
             "you_submitted_this_round": color in self._pending,
+            "timeouts_in_a_row": {"you": self._timeouts[color], "opponent": self._timeouts[opp]},
+            "forfeit_after_timeouts_in_a_row": self.timeout_forfeit,
             "score": dict(self.totals),
             "score_lead": self.totals[color] - self.totals[opp],
             "board": views.board_view(self.board),

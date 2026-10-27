@@ -248,6 +248,32 @@ class TestPairDoubleForfeit(unittest.TestCase):
         self.assertEqual(pair_result(self.res(None), self.res(None))["winner"], "draw")
 
 
+class TestTimeoutInfo(unittest.TestCase):
+    """軽微-9: 観測に期限切れの連続回数、ルールの要約に3回連続で不戦敗を書く。"""
+
+    def test_observation_counts(self):
+        m = Match(7)
+        m.submit("red", "pass")
+        m.resolve_round(expected_round=1)
+        m.resolve_round(expected_round=2)
+        o = m.observation("blue")
+        self.assertEqual(o["timeouts_in_a_row"], {"you": 2, "opponent": 1})
+        self.assertEqual(o["forfeit_after_timeouts_in_a_row"], 3)
+        m.submit("blue", "pass")
+        m.resolve_round(expected_round=3)
+        self.assertEqual(m.observation("blue")["timeouts_in_a_row"], {"you": 0, "opponent": 2})
+
+    def test_rules_summary(self):
+        from prism_garden import RULES_SUMMARY
+        text = Match(7, rounds=12).rules_summary()
+        self.assertIn("the game has 12 rounds", text)
+        self.assertIn("misses 3 rounds in a row", text)
+        self.assertIn("previous round", text)
+        self.assertIn("ends up unchanged", text)
+        self.assertNotIn("misses", Match(7, timeout_forfeit=None).rules_summary())
+        self.assertIn("15 rounds", RULES_SUMMARY.format(rounds=15))  # 従来の使い方も動く
+
+
 class TestComments(unittest.TestCase):
     """中-4: 相手の一言は、既定では相手の観測に入れない(観戦と記録だけ)。"""
 

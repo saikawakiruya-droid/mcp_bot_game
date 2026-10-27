@@ -153,6 +153,7 @@
 - `points_if_both_pass`: 両者が pass したときのこのラウンドの得点(今の盤の得点)
 - `last_round`: 直前のラウンドの両者の手と状態(`applied`・`pass`・`crystal`・`same_flip`・`timeout`)、出来事、断られた回数、得点。相手の一言は既定では入れない(`Match(share_comments=True)` のときだけ、`opponent_comment.untrusted_text_from_opponent` として、相手が書いた信頼できない文であることを示して入れる)
 - `history`: これまでの手と得点
+- `timeouts_in_a_row`(自分と相手の期限切れの連続回数)・`forfeit_after_timeouts_in_a_row`(何回続くと不戦敗か)
 - `legal_moves`: 合法手の短い形(置けるマス・裏返せるマス・総数)。全一覧も出せる
 - `preview(color, 自分の手, 相手の手=省略可)`: 状態を変えずに、そのラウンドの得点・盤・光・経路を返す
 
