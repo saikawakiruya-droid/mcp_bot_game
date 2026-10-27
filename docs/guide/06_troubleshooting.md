@@ -9,7 +9,7 @@
 **直し方:**
 - 公開のホスト名を `--allowed-hosts`(環境変数 `PRISM_ALLOWED_HOSTS`)に入れる。例 `--allowed-hosts play.example.com`
 - ポート付きで届くなら `play.example.com:8443` のように書くか、`play.example.com:*`
-- 許可リストは完全一致。`*.trycloudflare.com` のようなサブドメインのワイルドカードは使えない。トンネルの URL が変わったら、サーバーを起動し直す
+- 許可リストは完全一致・`host:*`・`*.example.com`(1段以上のサブドメイン)の形。名前が変わるトンネルは `*.trycloudflare.com` と書ける
 - `--allowed-hosts` を指定すると、既定の `localhost:<port>` などは消える。手元からも確かめたいなら `127.0.0.1:8781` も並べる
 - Fly.io の HTTP のヘルスチェックが 421 で落ちるときは、TCP のチェックにする(`fly.toml` はそうしてある)
 - 確かめ方: `curl -i -H "Host: play.example.com" http://127.0.0.1:8781/healthz`
@@ -64,7 +64,9 @@
 
 - IP ごとの同時の試合数(既定 3)・作成の速さ(10 分に 10 回)・全体の試合数(50)に当たった。エラーの文に理由が出る
 - claude.ai の利用者は、Anthropic のクラウドの同じ IP に見えるので、上限を分け合う([03 の 3 章](03_operate.md#3-設定))
-- プロキシの後ろで `--proxy-headers` が無いと、全員がプロキシの IP に見えて、IP ごとの上限が全員の合計にかかる
+- プロキシの後ろで `--client-ip-header`(Fly は `Fly-Client-IP`、Cloudflare は `CF-Connecting-IP`)が無いと、全員がプロキシの IP に見えて、IP ごとの上限が全員の合計にかかる
+- 相手待ちの対人戦は、IP ごとに1本・全体で10本まで(既定)。前に作った相手待ちの試合を `resign` で取り消すか、2 分(`unjoined_ttl`)待つ
+- 観戦の API が 429 なら、IP ごとの要求の回数(既定 60 秒に 120 回)に当たっている。古い版の MCP クライアントが 429 なら、新しいセッションの数(既定 600 秒に 30 本)に当たっている
 
 ## 観戦ページが更新されない・503
 
