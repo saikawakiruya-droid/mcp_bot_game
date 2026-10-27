@@ -7,6 +7,7 @@
 - 複数ワーカーでの起動を断る、設定の読み込み
 """
 import http.client
+import re
 import json
 import socket
 import unittest
@@ -233,9 +234,19 @@ class HttpTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 200)
         self.assertIn("text/html", headers["content-type"])
         self.assertIn("content-security-policy", headers)
-        status, _, body = get(self.port, "/watch/%s" % sid)
+        status, headers, body = get(self.port, "/watch/%s" % sid)
         self.assertEqual(status, 200)
-        self.assertIn(b"EventSource", body)
+        # サーバーが <base href="/static/"> を入れる。インラインのスクリプトは無く、CSP もインラインを許さない
+        self.assertIn(b'<head>\n<base href="/static/">', body)
+        self.assertIsNone(re.search(rb"<script(?![^>]*\bsrc=)[^>]*>", body))
+        csp = headers["content-security-policy"]
+        script_src = next(d for d in csp.split(";") if d.strip().startswith("script-src"))
+        self.assertNotIn("unsafe-inline", script_src)
+        self.assertIn("base-uri 'self'", csp)
+        status, _, body = get(self.port, "/")
+        self.assertIn(b'<base href="/static/">', body)
+        self.assertNotIn(b"<base", get(self.port, "/static/watch.html")[2])  # 直接開くときは隣から読む
+        self.assertEqual(get(self.port, "/static/js/watch.js")[0], 200)
         self.assertEqual(get(self.port, "/watch/doesnotexist")[0], 404)
         self.assertEqual(get(self.port, "/static/watch.html")[0], 200)
         for bad in ("/static/../app.py", "/static/..%2Fapp.py", "/static/app.py", "/static/x/../../arena.py"):
