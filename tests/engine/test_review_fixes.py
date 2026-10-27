@@ -118,6 +118,35 @@ class TestTimeoutOnLastRounds(unittest.TestCase):
         self.assertNotEqual(m.result()["decided_by"], "forfeit")
 
 
+class TestForfeitMidRound(unittest.TestCase):
+    """軽微-2: 途中の投了で、そのラウンドの手・断られた手・一言が記録に残る。"""
+
+    def test_unresolved_round_is_kept(self):
+        m = Match(7)
+        m.submit("red", "pass")
+        m.submit("blue", "pass")
+        m.submit("red", {"action": "flip", "cell": "E5"})
+        m.submit("red", "pass", comment="gg")
+        self.assertTrue(m.forfeit("blue", "disconnected"))
+        fo = m.to_record()["forfeit"]
+        self.assertEqual(fo["round"], 2)
+        self.assertEqual(fo["reason"], "disconnected")
+        un = fo["unresolved_round"]
+        self.assertEqual(un["moves"], {"red": {"action": "pass"}})
+        self.assertEqual(un["rejected_count"], {"red": 1, "blue": 0})
+        self.assertEqual(len(un["rejected"]), 1)
+        self.assertEqual(un["comments"], {"red": "gg"})
+        rec = json.loads(json.dumps(m.to_record()))
+        self.assertEqual(verify_record(rec), [])
+        self.assertEqual(replay(rec).result()["winner"], "red")
+
+    def test_timeout_forfeit_has_round(self):
+        m = Match(7)
+        for r in range(3):
+            m.resolve_round(expected_round=r + 1)
+        self.assertEqual(m.forfeit_info, {"loser": None, "reason": "timeout", "round": 3})
+
+
 class TestComments(unittest.TestCase):
     """中-4: 相手の一言は、既定では相手の観測に入れない(観戦と記録だけ)。"""
 

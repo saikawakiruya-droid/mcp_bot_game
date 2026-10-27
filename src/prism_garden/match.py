@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import copy
 import json
 
 from . import views
@@ -217,22 +218,39 @@ class Match:
         if self.timeout_forfeit is not None and self._forfeit is None:
             out = [c for c in COLORS if self._timeouts[c] >= self.timeout_forfeit]
             if len(out) == 1:
-                self._forfeit = {"loser": out[0], "reason": "timeout"}
+                self._forfeit = {"loser": out[0], "reason": "timeout", "round": rec["round"]}
             elif len(out) == 2:
-                self._forfeit = {"loser": None, "reason": "timeout"}
+                self._forfeit = {"loser": None, "reason": "timeout", "round": rec["round"]}
         return rec
 
     def forfeit(self, color: str, reason: str = "resigned") -> bool:
         """サーバーが不戦敗にする(切断・投了など)。
 
         すでに試合が終わっていれば何もせず False を返す(終局と切断が競合しても例外にしない)。
+        進行中のラウンドで出ていた手・断られた手・一言は、forfeit["unresolved_round"] に残す(そのラウンドは解決しない)。
         """
         _check_color(color)
         if self.finished:
             return False
-        self._forfeit = {"loser": color, "reason": reason}
-        self._pending, self._comments = {}, {}
+        self._forfeit = {
+            "loser": color,
+            "reason": str(reason)[:60],
+            "round": self.round,
+            "unresolved_round": {
+                "moves": {c: move_to_json(m) for c, m in self._pending.items()},
+                "rejected": self._rejected,
+                "rejected_count": dict(self._rejected_count),
+                "comments": dict(self._comments),
+            },
+        }
+        self._pending, self._comments, self._rejected = {}, {}, []
+        self._rejected_count = {"red": 0, "blue": 0}
         return True
+
+    @property
+    def forfeit_info(self) -> dict | None:
+        """不戦敗の内容(無ければ None)。コピーを返す。"""
+        return copy.deepcopy(self._forfeit)
 
     # ------------------------------------------------------------ 結果
     def result(self) -> dict | None:
@@ -242,7 +260,7 @@ class Match:
         if self._forfeit is not None:
             loser = self._forfeit["loser"]
             winner = OTHER[loser] if loser else "draw"
-            return {"winner": winner, "decided_by": "forfeit", "forfeit": dict(self._forfeit),
+            return {"winner": winner, "decided_by": "forfeit", "forfeit": self.forfeit_info,
                     "score": dict(self.totals), "rounds_played": len(self.history)}
         winner, how = decide_winner(self.totals, self.gains)
         return {"winner": winner, "decided_by": how, "score": dict(self.totals),

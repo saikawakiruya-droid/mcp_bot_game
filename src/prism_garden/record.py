@@ -28,7 +28,7 @@ def make_record(m: Match, players: dict | None = None, meta: dict | None = None)
         "legend": {"board": views.LEGEND["board"], "light": views.LEGEND["light"]},
         "initial": _snapshot(m.initial_board, frozenset()),
         "rounds": [dict(h) for h in m.history],
-        "forfeit": dict(m._forfeit) if m._forfeit else None,
+        "forfeit": m.forfeit_info,
         "finished": m.finished,
         "result": m.result(),
     }
@@ -53,6 +53,13 @@ def replay(record: dict) -> Match:
         m.resolve_round()
     fo = record.get("forfeit")
     if fo and not m.finished and fo.get("loser"):
+        un = fo.get("unresolved_round") or {}
+        m._copy_rejections(un)
+        for c in COLORS:
+            if c in un.get("moves", {}):
+                res = m.submit(c, un["moves"][c], comment=un.get("comments", {}).get(c))
+                if not res["ok"]:
+                    raise ValueError("unresolved round: %s move is illegal on replay" % c)
         m.forfeit(fo["loser"], fo.get("reason", "resigned"))
     return m
 
