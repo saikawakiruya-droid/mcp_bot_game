@@ -18,12 +18,12 @@ import random
 import re
 import secrets
 import time
-from collections import deque
 from dataclasses import dataclass, field
 
 from prism_garden import BOT_NAMES, Bot, Match, pair_result
 
 from .config import ServerConfig
+from .netlimits import Buckets, RateCounter
 
 log = logging.getLogger("prism_garden_server")
 
@@ -125,7 +125,10 @@ class Arena:
         self.rng = rng or random.SystemRandom()
         self.series: dict[str, Series] = {}
         self.by_spectate: dict[str, str] = {}   # spectate_id -> match_id
-        self._create_log: dict[str, deque] = {}
+        self.buckets = Buckets(self.cfg)
+        self._creates = RateCounter(clock)      # バケットごとの作成の回数
+        self._snap_cache: dict[str, tuple] = {}  # spectate_id -> (version, スナップショットの JSON)
+        self._rec_cache: dict[str, tuple] = {}   # spectate_id -> (version, 記録の JSON)
         self.spectators_total = 0
         self.spectators_by_ip: dict[str, int] = {}
         self._ticker: asyncio.Task | None = None
@@ -164,8 +167,20 @@ class Arena:
         now = self.clock()
         for s in list(self.series.values()):
             if s.active:
-                self._tick_series(s, now)
+                try:
+                    self._tick_series(s, now)
+                except Exception:
+                    # 1つの試合の不具合で、ほかの試合と全体の見回りを止めない。その試合は閉じる
+                    log.exception("match %s failed; closing it", s.match_id)
+                    try:
+                        self._end_series(s, "error", now, save=True)
+                    except Exception:
+                        log.exception("could not close match %s", s.match_id)
+                        s.phase = "finished"
+                        s.end_reason = "error"
+                        s.ended_at = now
         self._drop_old_finished(now)
+        self._creates.sweep(self.cfg.create_rate_window)   # 空になった鍵を消す(L-4)
 
     def _tick_series(self, s: Series, now: float) -> None:
         if s.phase == "waiting_for_opponent":
@@ -222,6 +237,8 @@ class Arena:
     def _forget(self, s: Series) -> None:
         self.series.pop(s.match_id, None)
         self.by_spectate.pop(s.spectate_id, None)
+        self._snap_cache.pop(s.spectate_id, None)
+        self._rec_cache.pop(s.spectate_id, None)
 
     # ================================================================ 変化の通知
     def _bump(self, s: Series) -> None:
@@ -238,23 +255,31 @@ class Arena:
         return s.changed
 
     # ================================================================ 作成・参加
-    def _check_create_limits(self, ip: str, now: float) -> None:
-        q = self._create_log.setdefault(ip, deque())
-        while q and now - q[0] >= self.cfg.create_rate_window:
-            q.popleft()
-        if len(q) >= self.cfg.create_rate_limit:
+    def _check_create_limits(self, key: str, now: float, waiting: bool = False) -> None:
+        """key はバケット(netlimits.Buckets.key)。"""
+        lim = self.buckets.limits(key)
+        if self._creates.count(key, self.cfg.create_rate_window) >= lim.create_rate_limit:
             raise ArenaError("rate_limited", "too many matches created from your address; try again later")
-        self._check_active_limits(ip)
-        q.append(now)
+        self._check_active_limits(key, waiting=waiting)
+        self._creates.add(key)
 
-    def _check_active_limits(self, ip: str) -> None:
+    def _check_active_limits(self, key: str, waiting: bool = False) -> None:
+        lim = self.buckets.limits(key)
         active = [s for s in self.series.values() if s.active]
         if len(active) >= self.cfg.max_matches:
             raise ArenaError("server_full", "the server has too many matches in progress; try again later")
-        mine = sum(1 for s in active if any(pl.ip == ip and pl.kind == "mcp" for pl in s.players))
-        if mine >= self.cfg.max_matches_per_ip:
+        mine = sum(1 for s in active if any(pl.ip == key and pl.kind == "mcp" for pl in s.players))
+        if mine >= lim.max_matches:
             raise ArenaError("too_many_matches",
                              "your address already has %d matches in progress; finish or resign one first" % mine)
+        if waiting:
+            open_ = [s for s in active if s.phase == "waiting_for_opponent"]
+            if len(open_) >= self.cfg.max_waiting_matches:
+                raise ArenaError("server_full", "too many matches are waiting for an opponent; try again later "
+                                                "or play a practice match")
+            if sum(1 for s in open_ if s.players[0].ip == key) >= lim.max_waiting:
+                raise ArenaError("too_many_matches", "your address already has a match waiting for an opponent; "
+                                                     "wait for it, or resign it first")
 
     def _new_match_id(self) -> str:
         while True:
@@ -273,9 +298,9 @@ class Arena:
     def _check_name(name: str | None, default: str) -> str:
         if name is None or name == "":
             return default
-        if not isinstance(name, str) or not re.match(r"^[A-Za-z0-9 _.-]{1,32}$", name):
-            raise ArenaError("bad_name", "player_name must be 1-32 ASCII letters, digits, space, '_', '.' or '-'")
-        return name.strip() or default
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,16}", name):
+            raise ArenaError("bad_name", "player_name must be 1-16 ASCII letters, digits, '_' or '-'")
+        return name
 
     def _new_series(self, mode, pair, rounds, players, now) -> Series:
         s = Series(match_id=self._new_match_id(), mode=mode, pair=bool(pair), rounds=rounds,
@@ -301,9 +326,10 @@ class Arena:
             raise ArenaError("bad_bot", "bot must be one of: %s" % ", ".join(list(BOT_NAMES) + list(BOT_ALIASES)))
         rounds = self._check_rounds(rounds)
         pname = self._check_name(player_name, "player")
-        self._check_create_limits(ip, now)
+        key = self.buckets.key(ip)
+        self._check_create_limits(key, now)
         token = secrets.token_urlsafe(24)
-        me = Player(name=pname, kind="mcp", ip=ip, token_hash=_hash(token))
+        me = Player(name=pname, kind="mcp", ip=key, token_hash=_hash(token))
         botp = Player(name="bot:" + name, kind="bot", bot=Bot(name, rng_seed=self.rng.randrange(2 ** 32)),
                       ready_next=True)
         s = self._new_series("practice", pair, rounds, [me, botp], now)
@@ -317,10 +343,11 @@ class Arena:
         now = self.clock()
         rounds = self._check_rounds(rounds)
         pname = self._check_name(player_name, "player1")
-        self._check_create_limits(ip, now)
+        key = self.buckets.key(ip)
+        self._check_create_limits(key, now, waiting=True)
         token = secrets.token_urlsafe(24)
         invite = secrets.token_urlsafe(16)
-        me = Player(name=pname, kind="mcp", ip=ip, token_hash=_hash(token))
+        me = Player(name=pname, kind="mcp", ip=key, token_hash=_hash(token))
         s = self._new_series("pvp", pair, rounds, [me], now)
         s.invite_hash = _hash(invite)
         log.info("pvp match %s created (pair=%s rounds=%d)", s.match_id, s.pair, rounds)
@@ -337,12 +364,13 @@ class Arena:
         if player_token is not None and _secret_ok(player_token, s.players[0].token_hash):
             raise ArenaError("already_seated", "you already hold the other seat of this match; "
                                                "one client cannot play both sides")
-        if self.cfg.deny_same_ip_join and s.players[0].ip == ip:
+        key = self.buckets.key(ip)
+        if self.cfg.deny_same_ip_join and s.players[0].ip == key:
             raise ArenaError("already_seated", "the creator's address cannot also take the second seat")
-        self._check_active_limits(ip)
+        self._check_active_limits(key)
         pname = self._check_name(player_name, "player2")
         token = secrets.token_urlsafe(24)
-        s.players.append(Player(name=pname, kind="mcp", ip=ip, token_hash=_hash(token)))
+        s.players.append(Player(name=pname, kind="mcp", ip=key, token_hash=_hash(token)))
         s.invite_hash = None  # 招待は1回きり
         self._start_game(s, now)
         log.info("match %s joined", s.match_id)
@@ -412,6 +440,9 @@ class Arena:
             games.append({"game": i, "red": names[s.player_of("red", i)] if len(names) > 1 else names[0],
                           "blue": names[s.player_of("blue", i)] if len(names) > 1 else None, "result": r})
         out = {"games": games}
+        if s.end_reason == "cancelled":
+            out.update(winner_player=None, decided_by="cancelled", winner=None)
+            return out
         if resigned is not None:
             winner = 1 - resigned
             out.update(winner_player=winner, decided_by="forfeit", reason="resigned")
@@ -460,12 +491,16 @@ class Arena:
         pl = s.players[p]
         key_game = s.game_no if game_no is None else game_no
         prev = pl.accepted.get((key_game, round_no))
-        if move_key is not None and prev is None:
-            # 鍵だけで、どのラウンドの手かを探す(2試合目に移った後の出し直しなど)
-            for (gk, rk), v in pl.accepted.items():
-                if v["key"] == move_key:
-                    prev, key_game, round_no = v, gk, rk
-                    break
+        if move_key is not None and (prev is None or prev["key"] != move_key):
+            # 別のラウンド・別の試合で使った鍵: 黙って「出したこと」にはしない
+            used = next(((gk, rk) for (gk, rk), v in pl.accepted.items()
+                         if v["key"] == move_key and (gk, rk) != (key_game, round_no)), None)
+            if used is not None:
+                cur_round = s.game.round if s.game is not None else 1
+                return self._err(s, p, "move_key_reused",
+                                 "this move_key was already used for game %d round %d; nothing was submitted now. "
+                                 "Use a new move_key for each move (for example g%dr%d)."
+                                 % (used[0], used[1], s.game_no, cur_round))
         if prev is not None and (move_key is not None and prev["key"] == move_key or
                                  move_key is None and _same_move(prev["move"], move)):
             out = {"ok": True, "duplicate": True, "game_number": key_game, "round": round_no,
@@ -490,7 +525,7 @@ class Arena:
         if prev is not None or g.has_submitted(color):
             return self._err(s, p, "already_submitted",
                              "you already submitted a different move for round %d; it cannot be changed" % round_no)
-        res = g.submit(color, move, comment=comment)
+        res = g.submit(color, move, comment=clean_comment(comment))
         if not res["ok"]:
             return self._err(s, p, res["error"]["code"], res["error"]["message"], retry=True)
         pl.accepted[(s.game_no, round_no)] = {"key": move_key, "move": res["accepted"]}
@@ -544,6 +579,9 @@ class Arena:
         now = self.clock()
         if not s.active:
             out = {"ok": False, "error": {"code": "match_finished", "message": "the match is already over"}}
+        elif s.phase == "waiting_for_opponent":
+            self._end_series(s, "cancelled", now, save=False)
+            out = {"ok": True, "note": "the match was cancelled before an opponent joined"}
         else:
             if s.phase == "playing" and not s.game.forfeit(s.color_of(p), "resigned"):
                 log.info("match %s: resign arrived after the game ended", s.match_id)
@@ -564,7 +602,8 @@ class Arena:
     # ---------------------------------------------------------------- 観測
     def _next_action(self, s: Series, p: int) -> tuple[str, str]:
         if s.phase == "waiting_for_opponent":
-            return "wait", "Waiting for an opponent to join with the invite code. Call wait_for_update."
+            return "wait", ("Waiting for an opponent to join with the invite code. "
+                            "Call wait_for_update(known_game=0, known_round=0).")
         if s.phase == "playing":
             g = s.game
             if not g.has_submitted(s.color_of(p)):
@@ -576,7 +615,8 @@ class Arena:
             if not s.players[p].ready_next:
                 return "next_game", ("Game 1 of 2 is over. Call next_game to start game 2; you will play %s."
                                      % s.color_of(p, 2))
-            return "wait", "Waiting for the opponent to start game 2. Call wait_for_update."
+            return "wait", ("Waiting for the opponent to start game 2. Call wait_for_update(known_game=%d, "
+                            "known_round=%d); it returns when game 2 starts." % (s.game_no, len(s.game.history)))
         return "done", "The match is over. Report the result."
 
     def _progress_fields(self, s: Series, p: int) -> dict:
@@ -593,7 +633,7 @@ class Arena:
         elif s.phase == "between_games":
             out["seconds_left_to_start_next_game"] = round(max(0.0, s.phase_deadline - self.clock()), 1)
         if not s.active:
-            out["match_result"] = s.result
+            out["match_result"] = self._player_result(s, p)
             # 結果を「あなた」から見た言葉でも返す(player0/player1 の対応を考えなくてよいように)
             w = s.result.get("winner_player") if s.result else None
             if s.result and s.result.get("decided_by") == "unfinished":
@@ -601,6 +641,16 @@ class Arena:
             else:
                 out["your_result"] = "draw" if w is None else ("win" if w == p else "loss")
             out["you_are_player"] = p
+        return out
+
+    def _player_result(self, s: Series, p: int) -> dict | None:
+        """プレイヤーに返す結果。表示名を入れず、席の番号と色で表す。"""
+        r = s.result
+        if r is None:
+            return None
+        out = {k: v for k, v in r.items() if k not in ("games", "winner")}
+        out["games"] = [{"game": x["game"], "you_were": s.color_of(p, x["game"]), "result": x["result"]}
+                        for x in r.get("games", [])]
         return out
 
     def state(self, s: Series, p: int) -> dict:
@@ -617,9 +667,9 @@ class Arena:
             # 相手の一言は相手に見せない(LLM 同士の指示の注入を防ぐ。観戦と記録にだけ出す)
             if isinstance(out.get("last_round"), dict):
                 out["last_round"].pop("opponent_comment", None)
-        opp = s.players[1 - p].name if len(s.players) > 1 else None
-        out["you_player_name"] = s.players[p].name
-        out["opponent_name"] = opp
+        # 相手の表示名は入れない(相手が書いた文なので、一言と同じく観戦と記録にだけ出す)
+        out["opponent_kind"] = (("bot" if s.players[1 - p].kind == "bot" else "human")
+                                if len(s.players) > 1 else None)
         if len(s.games) > 1:
             out["previous_games"] = [{"game": i + 1, "you_were": s.color_of(p, i + 1), "result": gg.result()}
                                      for i, gg in enumerate(s.games[:-1])]
@@ -641,6 +691,8 @@ class Arena:
             return "match_over"
         g = s.game
         cur = (s.game_no, len(g.history) if g else 0)
+        if s.phase == "between_games" and s.players[p].ready_next:
+            return None   # 準備済み: 2試合目が始まる(phase が変わる)まで待つ
         if cur != (known_game, known_round) and s.phase != "waiting_for_opponent":
             return "new_result"
         if s.phase == "playing" and not g.has_submitted(s.color_of(p)):
@@ -758,6 +810,23 @@ class Arena:
             out["end_reason"] = s.end_reason
         return out
 
+    def spectator_json(self, s: Series) -> str:
+        """スナップショットの JSON 文字列。版(version)が変わったときだけ作り直す(観戦の数で CPU を使わせない)。"""
+        c = self._snap_cache.get(s.spectate_id)
+        if c is not None and c[0] == s.version:
+            return c[1]
+        text = json.dumps(self.spectator_state(s), ensure_ascii=False, separators=(",", ":"))
+        self._snap_cache[s.spectate_id] = (s.version, text)
+        return text
+
+    def record_json(self, s: Series) -> str:
+        c = self._rec_cache.get(s.spectate_id)
+        if c is not None and c[0] == s.version:
+            return c[1]
+        text = json.dumps(self.series_record(s), ensure_ascii=False, separators=(",", ":"))
+        self._rec_cache[s.spectate_id] = (s.version, text)
+        return text
+
     def series_record(self, s: Series) -> dict:
         """組全体の記録(JSON)。秘密は含めない。決着したラウンドだけが入る。"""
         return {"format": "prism_garden/match_record", "format_version": 1, "spectate_id": s.spectate_id,
@@ -780,23 +849,26 @@ class Arena:
 
     # ---------------------------------------------------------------- 観戦の接続数
     def spectator_can_enter(self, ip: str) -> bool:
+        key = self.buckets.key(ip)
         return (self.spectators_total < self.cfg.max_spectators
-                and self.spectators_by_ip.get(ip, 0) < self.cfg.max_spectators_per_ip)
+                and self.spectators_by_ip.get(key, 0) < self.buckets.limits(key).max_spectators)
 
     def spectator_enter(self, ip: str) -> bool:
         if not self.spectator_can_enter(ip):
             return False
+        key = self.buckets.key(ip)
         self.spectators_total += 1
-        self.spectators_by_ip[ip] = self.spectators_by_ip.get(ip, 0) + 1
+        self.spectators_by_ip[key] = self.spectators_by_ip.get(key, 0) + 1
         return True
 
     def spectator_leave(self, ip: str) -> None:
+        key = self.buckets.key(ip)
         self.spectators_total = max(0, self.spectators_total - 1)
-        n = self.spectators_by_ip.get(ip, 0) - 1
+        n = self.spectators_by_ip.get(key, 0) - 1
         if n <= 0:
-            self.spectators_by_ip.pop(ip, None)
+            self.spectators_by_ip.pop(key, None)
         else:
-            self.spectators_by_ip[ip] = n
+            self.spectators_by_ip[key] = n
 
     async def spectate(self, s: Series, last_event_id: int | None, ping_every: float = 15.0):
         """SSE の中身を順に返す(文字列)。各イベントは状態の全体なので、再接続では最新だけ送ればよい。"""
@@ -809,7 +881,7 @@ class Arena:
             ev = self._event(s)          # 先に Event を取ってから版を見る(取りこぼし防止)
             if s.version != sent:
                 sent = s.version
-                data = json.dumps(self.spectator_state(s), ensure_ascii=False, separators=(",", ":"))
+                data = self.spectator_json(s)
                 yield "id: %d\nevent: snapshot\ndata: %s\n\n" % (sent, data)
                 last_out = self.clock()
             if not s.active:
@@ -822,6 +894,18 @@ class Arena:
                 if self.clock() - last_out >= ping_every:
                     last_out = self.clock()
                     yield ": ping\n\n"
+
+
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
+
+
+def clean_comment(text: str | None) -> str | None:
+    """一言: 制御文字・改行・書字方向の制御・ゼロ幅の文字を空白にし、空白をまとめる。HTML としては扱わない。"""
+    if text is None:
+        return None
+    text = _CONTROL_RE.sub(" ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:280] or None
 
 
 def _iso(ts: float) -> str:

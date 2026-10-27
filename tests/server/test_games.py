@@ -93,9 +93,12 @@ class GamesTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(st["phase"], "finished")
         res = st["match_result"]
         self.assertEqual(res["games"][0]["result"]["rounds_played"], 5)
-        self.assertIn(res["winner"], ("tester", "bot:look", "draw"))
+        self.assertNotIn("winner", res)  # 表示名はプレイヤーの応答に入れない
+        winner = self.arena.series[r["match_id"]].result["winner"]
+        self.assertIn(winner, ("tester", "bot:look", "draw"))
         self.assertEqual(st["you_are_player"], 0)
-        self.assertEqual(st["your_result"], {"tester": "win", "bot:look": "loss", "draw": "draw"}[res["winner"]])
+        self.assertEqual(st["your_result"], {"tester": "win", "bot:look": "loss", "draw": "draw"}[winner])
+        self.assertNotIn("tester", json.dumps(st))
         recs = read_records(self.cfg)
         self.assertEqual(len(recs), 1)
         self.assertEqual(len(recs[0]["games"][0]["rounds"]), 5)
@@ -118,7 +121,7 @@ class GamesTest(unittest.IsolatedAsyncioTestCase):
         res = st["match_result"]
         self.assertEqual(len(res["games"]), 2)
         self.assertIn(res["decided_by"], ("margin", "games_won", "draw"))
-        self.assertEqual(res["games"][1]["blue"], "player")
+        self.assertEqual(res["games"][1]["you_were"], "blue")
         rec = read_records(self.cfg)[0]
         self.assertEqual(len(rec["games"]), 2)
         self.assertEqual(rec["games"][0]["seed"], rec["games"][1]["seed"])
@@ -135,7 +138,12 @@ class GamesTest(unittest.IsolatedAsyncioTestCase):
                 fa, fb = await asyncio.gather(
                     play_until_done(a, ra["match_id"], ra["player_token"], sa, choose=first_legal_place),
                     play_until_done(b, rb["match_id"], rb["player_token"], rb["state"]))
-            self.assertEqual(fa["match_result"], fb["match_result"])
+            for k in ("winner_player", "decided_by"):
+                self.assertEqual(fa["match_result"][k], fb["match_result"][k])
+            self.assertEqual(fa["you_are_player"], 0)
+            self.assertEqual(fb["you_are_player"], 1)
+            self.assertNotIn("alice", json.dumps(fb))   # 相手の表示名は相手に届かない
+            self.assertNotIn("bob", json.dumps(fa))
             self.assertEqual(len(fa["match_result"]["games"]), 2 if pair else 1)
             for g in fa["match_result"]["games"]:
                 self.assertEqual(g["result"]["rounds_played"], 3)

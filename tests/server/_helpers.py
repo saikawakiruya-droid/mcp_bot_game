@@ -31,7 +31,8 @@ logging.getLogger("prism_garden_server").setLevel(logging.INFO)
 def fast_config(**kw) -> ServerConfig:
     """試験用の短い期限の設定。記録は一時フォルダに書く。"""
     base = dict(bot_delay_min=0.0, bot_delay_max=0.05, tick_interval=0.05, move_deadline=30.0,
-                records_dir=tempfile.mkdtemp(prefix="pg_records_"), max_matches_per_ip=50, create_rate_limit=100)
+                records_dir=tempfile.mkdtemp(prefix="pg_records_"), max_matches_per_ip=50, create_rate_limit=100,
+                max_waiting_per_ip=50, max_waiting_matches=50, spectator_rate_limit=10000)
     base.update(kw)
     cfg = ServerConfig(**base)
     cfg.validate()
