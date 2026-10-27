@@ -77,6 +77,7 @@ export function updateLive(s, now, connection, extra) {
     text = `ライブ: ${s.pair ? s.pair.index : 1}試合目が終わりました。次の試合を待っています`;
     if (extra.nextGameAt) text += ` ・ 残り ${Math.max(0, Math.ceil((extra.nextGameAt - now) / 1000))} 秒`;
   }
+  else if (s.finished) text = '終局しました';
   else if (s.live) {
     text = `ライブ: ラウンド ${Math.min(s.round + 1, s.maxRounds)} を考え中`;
     if (s.live.deadlineAt) {
