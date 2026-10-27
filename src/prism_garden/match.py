@@ -57,10 +57,13 @@ class Match:
 
     def __init__(self, seed: int, rounds: int = DEFAULT_ROUNDS, timeout_forfeit: int | None = 3,
                  auto_resolve: bool = True, share_comments: bool = False):
-        if not isinstance(seed, int) or seed < 0 or seed > 0xFFFFFFFF:
+        # bool は int の子なので type(x) is int で調べる
+        if type(seed) is not int or seed < 0 or seed > 0xFFFFFFFF:
             raise ValueError("seed must be an integer in 0..2**32-1")
-        if not isinstance(rounds, int) or rounds < 1:
+        if type(rounds) is not int or rounds < 1:
             raise ValueError("rounds must be a positive integer")
+        if timeout_forfeit is not None and (type(timeout_forfeit) is not int or timeout_forfeit < 1):
+            raise ValueError("timeout_forfeit must be None or a positive integer")
         self.seed = seed
         self.max_rounds = rounds
         self.timeout_forfeit = timeout_forfeit

@@ -188,6 +188,19 @@ class TestStrictJsonRecords(unittest.TestCase):
         self.assertEqual(verify_record(json.loads(s)), [])
 
 
+class TestArgs(unittest.TestCase):
+    """軽微-5: 引数の検証。"""
+
+    def test_bad_args(self):
+        for kw in ({"seed": True}, {"seed": 1.0}, {"seed": 2 ** 32}, {"seed": 1, "rounds": True},
+                   {"seed": 1, "rounds": 0}, {"seed": 1, "timeout_forfeit": 0}, {"seed": 1, "timeout_forfeit": -1},
+                   {"seed": 1, "timeout_forfeit": "3"}, {"seed": 1, "timeout_forfeit": True}):
+            with self.assertRaises(ValueError, msg=kw):
+                Match(**kw)
+        Match(1, timeout_forfeit=None)
+        Match(0, rounds=1, timeout_forfeit=1)
+
+
 class TestComments(unittest.TestCase):
     """中-4: 相手の一言は、既定では相手の観測に入れない(観戦と記録だけ)。"""
 
