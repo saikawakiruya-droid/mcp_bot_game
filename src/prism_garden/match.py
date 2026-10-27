@@ -21,6 +21,7 @@ COLORS = ("red", "blue")
 OTHER = {"red": "blue", "blue": "red"}
 RULES_VERSION = "1.0"
 COMMENT_MAX = 280
+REJECT_LOG_MAX = 20  # 1ラウンド・1色あたり、記録に残す断られた手の数
 
 RULES_SUMMARY = (
     "Prism Garden v1. 9x9 board, columns A-I, rows 1-9. Red fires 3 light beams east from the left edge "
@@ -65,6 +66,7 @@ class Match:
         self._pending: dict[str, tuple] = {}
         self._comments: dict[str, str] = {}
         self._rejected: list[dict] = []
+        self._rejected_count = {"red": 0, "blue": 0}
         self._timeouts = {"red": 0, "blue": 0}
         self._forfeit: dict | None = None
 
@@ -128,7 +130,10 @@ class Match:
                                                         "message": "you already submitted a move for round %d" % r}}
         m, err = self.validate(move)
         if err:
-            self._rejected.append({"color": color, "move": _safe_json(move), "error": err})
+            self._rejected_count[color] += 1
+            # 記録に残すのは1ラウンド・1色あたり REJECT_LOG_MAX 件まで(残りは件数だけ数える)
+            if sum(1 for x in self._rejected if x["color"] == color) < REJECT_LOG_MAX:
+                self._rejected.append({"color": color, "move": _safe_json(move), "error": err})
             return {"ok": False, "round": r, "error": err}
         self._pending[color] = m
         if isinstance(comment, str) and comment.strip():
@@ -142,6 +147,10 @@ class Match:
     def _copy_rejections(self, h: dict) -> None:
         """記録の再現用: 断られた手の記録を、出し直さずにそのまま写す。"""
         self._rejected.extend(json.loads(json.dumps(h.get("rejected", []))))
+        cnt = h.get("rejected_count")
+        if cnt is None:  # rejected_count の無い古い記録
+            cnt = {c: sum(1 for x in h.get("rejected", []) if x["color"] == c) for c in COLORS}
+        self._rejected_count = dict(cnt)
 
     def resolve_round(self) -> dict:
         """今のラウンドを解決する。出されていない手は pass(期限切れ)として扱う。"""
@@ -179,6 +188,7 @@ class Match:
             "status": status,
             "events": events,
             "rejected": self._rejected,
+            "rejected_count": dict(self._rejected_count),
             "comments": dict(self._comments),
             "gained": {"red": gr, "blue": gb},
             "total": dict(self.totals),
@@ -186,6 +196,7 @@ class Match:
         rec.update(_snapshot(nb, nl))
         self.history.append(rec)
         self._pending, self._comments, self._rejected = {}, {}, []
+        self._rejected_count = {"red": 0, "blue": 0}
         # 期限切れが続いた場合の不戦敗
         if self.timeout_forfeit is not None and not self.finished:
             out = [c for c in COLORS if self._timeouts[c] >= self.timeout_forfeit]
@@ -266,7 +277,7 @@ class Match:
             "your_move": h["moves"][color], "your_move_status": h["status"][color],
             "opponent_move": h["moves"][opp], "opponent_move_status": h["status"][opp],
             "events": h["events"],
-            "rejected_attempts": {c: sum(1 for x in h["rejected"] if x["color"] == c) for c in COLORS},
+            "rejected_attempts": dict(h["rejected_count"]),
             "gained": h["gained"],
             "opponent_comment": h["comments"].get(opp),
         }

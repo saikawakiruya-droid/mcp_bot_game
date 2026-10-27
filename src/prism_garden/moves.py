@@ -14,6 +14,19 @@ MIRROR_IN = {"slash": SLASH, "/": SLASH, "backslash": BACKSLASH, "\\": BACKSLASH
 MIRROR_WORD = {SLASH: "slash", BACKSLASH: "backslash"}
 
 
+BRIEF_MAX = 40  # エラー文に埋め込む入力の長さの上限
+
+
+def brief(x) -> str:
+    """エラー文に入れるための、短く切った repr。巨大な入力をそのまま返さないため。"""
+    if isinstance(x, (list, dict, tuple, set)) and len(x) > 8:
+        return "<%s of %d items>" % (type(x).__name__, len(x))
+    if isinstance(x, str) and len(x) > BRIEF_MAX:
+        return repr(x[:BRIEF_MAX]) + "...(%d chars)" % len(x)
+    r = repr(x)
+    return r if len(r) <= BRIEF_MAX else r[:BRIEF_MAX] + "..."
+
+
 class MoveError(ValueError):
     """手の形式または合法性の誤り。code は機械向け、message は人・LLM 向け(英語)。"""
 
@@ -40,17 +53,17 @@ def parse_move(obj) -> tuple:
     if a == "pass":
         return PASS
     if a not in ("place", "flip"):
-        raise MoveError("bad_action", "action must be \"place\", \"flip\" or \"pass\" (got %r)" % (action,))
+        raise MoveError("bad_action", "action must be \"place\", \"flip\" or \"pass\" (got %s)" % brief(action))
     cell = obj.get("cell")
     i = parse_cell(cell)
     if i is None:
-        raise MoveError("bad_cell", "cell must be a column A-I followed by a row 1-9, like \"E5\" (got %r)" % (cell,))
+        raise MoveError("bad_cell", "cell must be a column A-I followed by a row 1-9, like \"E5\" (got %s)" % brief(cell))
     if a == "flip":
         return ("f", i)
     mirror = obj.get("mirror")
     ch = MIRROR_IN.get(mirror.strip().lower()) if isinstance(mirror, str) else None
     if ch is None:
-        raise MoveError("bad_mirror", "mirror must be \"slash\" or \"backslash\" (got %r)" % (mirror,))
+        raise MoveError("bad_mirror", "mirror must be \"slash\" or \"backslash\" (got %s)" % brief(mirror))
     return ("p", i, ch)
 
 
