@@ -223,6 +223,11 @@ export function updateChart(s) {
   for (const [side, col, dash] of [['red', '#FF4D6D', null], ['blue', '#3DD6F5', '4 3']]) {
     const pts = s.history.map((h) => `${X(h.round).toFixed(1)},${Y(h.gained[side]).toFixed(1)}`).join(' ');
     svgEl('polyline', { points: pts, fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-dasharray': dash, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }, svg);
+    // 最新の点(1ラウンド目だけでも見えるように)。赤は四角、青は丸
+    const h = s.history[s.history.length - 1];
+    const x = X(h.round), y = Y(h.gained[side]);
+    if (side === 'red') svgEl('rect', { x: x - 2.5, y: y - 2.5, width: 5, height: 5, fill: col }, svg);
+    else svgEl('circle', { cx: x, cy: y, r: 2.8, fill: col }, svg);
   }
   const last = s.history[s.history.length - 1];
   svg.setAttribute('aria-label', `ラウンドごとの得点。ラウンド ${last.round} は 赤 ${last.gained.red}、青 ${last.gained.blue}。`);

@@ -389,7 +389,13 @@ async function loadLive() {
   player.connection = snap.status === 'waiting' ? 'waiting' : 'live';
   applySnapshot(snap);
   const rp = params.get('round');
-  if (rp !== null && rp !== '' && player.rec) player.go(Number(rp));
+  const gp = Number(params.get('game'));
+  const hasRound = rp !== null && rp !== '' && Number.isFinite(Number(rp));
+  if (series.records.length && ((gp >= 1 && gp - 1 !== series.sel) || hasRound)) {
+    // ?game= と ?round= で前の試合・前のラウンドを開く(「ライブへ」で戻れる)
+    const g = gp >= 1 ? Math.min(gp, series.records.length) - 1 : series.sel;
+    selectGame(g, { index: hasRound ? Number(rp) : lastIndex(series.records[g]) });
+  }
   openEvents();
 }
 
