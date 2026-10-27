@@ -65,12 +65,19 @@ def replay(record: dict) -> Match:
 
 
 def verify_record(record: dict) -> list[str]:
-    """記録を再現して、記録の中身と一致するか確かめる。食い違いの説明の一覧(空なら一致)。"""
+    """記録を再現して、記録の中身と一致するか確かめる。食い違いの説明の一覧(空なら一致)。
+
+    照合しないもの: 全体の players・meta と、各ラウンドの meta(サーバーが足す所要秒数などの置き場)。
+    """
     m = replay(record)
     again = make_record(m, players=record.get("players"), meta=record.get("meta"))
     # JSON を通した形で比べる(タプルとリストの違いを消す)
     a = json.loads(json.dumps(record))
     b = json.loads(json.dumps(again))
+    for rec in (a, b):
+        for h in rec.get("rounds", []):
+            if isinstance(h, dict):
+                h.pop("meta", None)
     diffs = []
     for k in sorted(set(a) | set(b)):
         if a.get(k) != b.get(k):

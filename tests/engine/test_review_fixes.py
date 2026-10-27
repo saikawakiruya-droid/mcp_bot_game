@@ -147,6 +147,25 @@ class TestForfeitMidRound(unittest.TestCase):
         self.assertEqual(m.forfeit_info, {"loser": None, "reason": "timeout", "round": 3})
 
 
+class TestRoundMeta(unittest.TestCase):
+    """軽微-3: サーバーが各ラウンドに足した情報(meta)は記録に残り、照合では無視される。"""
+
+    def test_annotate_round(self):
+        m = Match(7)
+        m.submit("red", "pass")
+        m.submit("blue", "pass")
+        m.annotate_round(1, seconds={"red": 8.5, "blue": 3.0}, resolved_at="2026-10-27T12:00:00Z")
+        rec = json.loads(json.dumps(m.to_record()))
+        self.assertEqual(rec["rounds"][0]["meta"]["seconds"]["red"], 8.5)
+        self.assertEqual(verify_record(rec), [])
+        rec["rounds"][0]["meta"]["note"] = "added later"  # 記録に後から足しても照合は通る
+        self.assertEqual(verify_record(rec), [])
+        with self.assertRaises(ValueError):
+            m.annotate_round(2, x=1)
+        with self.assertRaises(ValueError):
+            m.annotate_round(1, x=float("nan"))
+
+
 class TestComments(unittest.TestCase):
     """中-4: 相手の一言は、既定では相手の観測に入れない(観戦と記録だけ)。"""
 

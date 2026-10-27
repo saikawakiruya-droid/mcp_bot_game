@@ -247,6 +247,16 @@ class Match:
         self._rejected_count = {"red": 0, "blue": 0}
         return True
 
+    def annotate_round(self, round_no: int, **info) -> None:
+        """解決済みのラウンドに、サーバーの情報(所要秒数・時刻など)を足す。
+
+        ラウンドの結果の "meta" に入り、記録にも残るが、verify_record の照合の対象外。値は JSON にできるものにする。
+        """
+        if not isinstance(round_no, int) or not 1 <= round_no <= len(self.history):
+            raise ValueError("round %r is not resolved yet" % (round_no,))
+        json.dumps(info, allow_nan=False)  # JSON にできない値はここで ValueError/TypeError
+        self.history[round_no - 1].setdefault("meta", {}).update(copy.deepcopy(info))
+
     @property
     def forfeit_info(self) -> dict | None:
         """不戦敗の内容(無ければ None)。コピーを返す。"""
