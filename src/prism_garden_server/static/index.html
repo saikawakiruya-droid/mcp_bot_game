@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prism Garden matches</title>
+<!-- 仮のページ。本物の観戦画面は別の担当が作り、このファイルを置き換える -->
+<style>body{font-family:system-ui,sans-serif;margin:16px;background:#0b1020;color:#e8ecf8}
+a{color:#7fd8ff}li{margin:4px 0}</style></head>
+<body><h1>Prism Garden</h1><p>Placeholder match list (the real viewer is not built yet).</p>
+<ul id="list"></ul>
+<script>
+async function load(){
+  try{
+    const r=await fetch('/api/matches');const d=await r.json();
+    const ul=document.getElementById('list');ul.textContent='';
+    for(const m of d.matches){
+      const li=document.createElement('li');const a=document.createElement('a');
+      a.href='/watch/'+encodeURIComponent(m.spectate_id);a.textContent=m.spectate_id;li.appendChild(a);
+      const names=(m.players.red.name||'?')+' (red) vs '+(m.players.blue.name||'?')+' (blue)';
+      li.appendChild(document.createTextNode(' '+m.status+' / '+names+' / game '+m.game_number+'/'+m.games_in_match+
+        ' round '+m.round+(m.score?' / '+m.score.red+'-'+m.score.blue:'')+' / '+m.updated_at));
+      ul.appendChild(li);
+    }
+  }catch(e){}
+}
+load();setInterval(load,5000);
+</script></body></html>
