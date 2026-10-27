@@ -22,6 +22,7 @@ def make_record(m: Match, players: dict | None = None, meta: dict | None = None)
         "seed": m.seed,
         "max_rounds": m.max_rounds,
         "timeout_forfeit": m.timeout_forfeit,
+        "share_comments": m.share_comments,
         "players": dict(players or {}),
         "meta": dict(meta or {}),
         "legend": {"board": views.LEGEND["board"], "light": views.LEGEND["light"]},
@@ -38,7 +39,7 @@ def replay(record: dict) -> Match:
     if record.get("format") != RECORD_FORMAT:
         raise ValueError("not a prism_garden record")
     m = Match(record["seed"], rounds=record["max_rounds"], timeout_forfeit=record.get("timeout_forfeit"),
-              auto_resolve=False)
+              auto_resolve=False, share_comments=record.get("share_comments", False))
     for h in record["rounds"]:
         # 断られた手は出し直さず、記録の内容をそのまま写す(記録用に切り詰めた入力は、
         # 出し直すと合法な手に変わることがあるため)。再現は受け付けた手だけで行う
