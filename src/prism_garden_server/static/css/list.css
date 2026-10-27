@@ -1,0 +1,45 @@
+/* 試合の一覧 */
+body { background: radial-gradient(ellipse at 30% 0%, var(--bg2) 0%, var(--bg) 55%) fixed; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
+.hero { display: flex; gap: 20px; align-items: center; margin-bottom: 28px; }
+.logo { flex: none; }
+.kicker { font-size: 11px; letter-spacing: .32em; color: var(--sub); }
+h1 { font-size: 28px; font-weight: 800; letter-spacing: .04em; }
+.lede { color: var(--sub); font-size: 14px; max-width: 60ch; }
+.sechead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 8px 0 10px; }
+h2 { font-size: 13px; letter-spacing: .2em; color: var(--sub); font-weight: 600; }
+.updated { font-size: 12px; color: var(--dim); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.card { display: block; text-decoration: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; transition: border-color .15s, background .15s; }
+.card:hover, .card:focus-visible { border-color: rgba(255,255,255,.25); background: #161d3b; }
+.card .row1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--sub); }
+.st { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: .08em; }
+.st.playing { color: var(--red); }
+.st.playing::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: blink 1.4s ease-in-out infinite; }
+.st.waiting { color: var(--lock); }
+.st.finished { color: var(--sub); }
+@keyframes blink { 50% { opacity: .3; } }
+.vs { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 10px; margin: 10px 0 6px; }
+.side { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.side.b { justify-content: flex-end; text-align: right; }
+.side .nm { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; font-size: 11px; font-weight: 800; color: var(--bg); }
+.mk.r { background: var(--red); } .mk.b { background: var(--blue); border-radius: 50%; }
+.vsx { font-size: 11px; color: var(--dim); letter-spacing: .1em; }
+.card .row3 { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--sub); }
+.chip { background: var(--panel2); border-radius: 99px; padding: 0 8px; color: var(--ink); }
+.empty, .note { color: var(--sub); font-size: 13px; }
+.empty { padding: 18px; background: var(--panel); border: 1px dashed var(--line); border-radius: 14px; }
+.samples { margin-top: 32px; }
+.samplelist { list-style: none; display: grid; gap: 6px; margin-top: 10px; }
+.samplelist a { display: flex; justify-content: space-between; gap: 12px; padding: 9px 14px; border-radius: 10px; background: var(--panel); color: var(--ink); text-decoration: none; border: 1px solid var(--line); font-size: 14px; }
+.samplelist a:hover, .samplelist a:focus-visible { border-color: rgba(255,255,255,.25); }
+.samplelist .who { color: var(--sub); font-size: 12.5px; white-space: nowrap; }
+.foot { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 14px; color: var(--sub); font-size: 13px; }
+@media (max-width: 640px) {
+  .wrap { padding: 18px 16px 36px; }
+  .hero { flex-direction: column; align-items: flex-start; gap: 8px; }
+  h1 { font-size: 23px; }
+  .samplelist a { flex-direction: column; gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .st.playing::before { animation: none; } }

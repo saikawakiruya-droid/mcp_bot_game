@@ -1,0 +1,1991 @@
+{
+ "format": "prism_garden/record",
+ "format_version": 1,
+ "rules_version": "1.0",
+ "seed": 5,
+ "max_rounds": 15,
+ "timeout_forfeit": 3,
+ "share_comments": false,
+ "players": {
+  "red": "alpha",
+  "blue": "beta <script>"
+ },
+ "meta": {
+  "fixture": "events"
+ },
+ "legend": {
+  "board": {
+   ".": "empty cell",
+   "/": "slash mirror (bottom-left to top-right). Light going east turns north, north->east, west->south, south->west",
+   "L": "backslash mirror (top-left to bottom-right; shown as L to avoid the escape character). east->south, south->east, west->north, north->west",
+   "#": "crystal: stops light; the crystal cell itself is not lit; can never change"
+  },
+  "light": {
+   "R": "lit by red only (1 point for red this round)",
+   "B": "lit by blue only (1 point for blue this round)",
+   "W": "lit by both (white, no points)",
+   ".": "not lit",
+   "#": "crystal"
+  }
+ },
+ "initial": {
+  "board": [
+   ".........",
+   ".........",
+   "#..#..#./",
+   ".........",
+   ".........",
+   ".....L...",
+   ".........",
+   ".........",
+   "....#...."
+  ],
+  "light": [
+   ".........",
+   "WWWWWWWWW",
+   "#..#..#..",
+   ".........",
+   "WWWWWWWWW",
+   ".........",
+   ".........",
+   "WWWWWWWWW",
+   "....#...."
+  ],
+  "mirrors": [
+   {
+    "cell": "I3",
+    "mirror": "slash",
+    "locked": false
+   },
+   {
+    "cell": "F6",
+    "mirror": "backslash",
+    "locked": false
+   }
+  ],
+  "crystals": [
+   "A3",
+   "D3",
+   "G3",
+   "E9"
+  ],
+  "locked_next": [],
+  "beams": {
+   "red": [
+    {
+     "port": "red_row2",
+     "enters_at": "A2",
+     "direction": "east",
+     "cells": [
+      "A2",
+      "B2",
+      "C2",
+      "D2",
+      "E2",
+      "F2",
+      "G2",
+      "H2",
+      "I2"
+     ],
+     "end": "exit",
+     "end_at": "right_edge"
+    },
+    {
+     "port": "red_row5",
+     "enters_at": "A5",
+     "direction": "east",
+     "cells": [
+      "A5",
+      "B5",
+      "C5",
+      "D5",
+      "E5",
+      "F5",
+      "G5",
+      "H5",
+      "I5"
+     ],
+     "end": "exit",
+     "end_at": "right_edge"
+    },
+    {
+     "port": "red_row8",
+     "enters_at": "A8",
+     "direction": "east",
+     "cells": [
+      "A8",
+      "B8",
+      "C8",
+      "D8",
+      "E8",
+      "F8",
+      "G8",
+      "H8",
+      "I8"
+     ],
+     "end": "exit",
+     "end_at": "right_edge"
+    }
+   ],
+   "blue": [
+    {
+     "port": "blue_row8",
+     "enters_at": "I8",
+     "direction": "west",
+     "cells": [
+      "I8",
+      "H8",
+      "G8",
+      "F8",
+      "E8",
+      "D8",
+      "C8",
+      "B8",
+      "A8"
+     ],
+     "end": "exit",
+     "end_at": "left_edge"
+    },
+    {
+     "port": "blue_row5",
+     "enters_at": "I5",
+     "direction": "west",
+     "cells": [
+      "I5",
+      "H5",
+      "G5",
+      "F5",
+      "E5",
+      "D5",
+      "C5",
+      "B5",
+      "A5"
+     ],
+     "end": "exit",
+     "end_at": "left_edge"
+    },
+    {
+     "port": "blue_row2",
+     "enters_at": "I2",
+     "direction": "west",
+     "cells": [
+      "I2",
+      "H2",
+      "G2",
+      "F2",
+      "E2",
+      "D2",
+      "C2",
+      "B2",
+      "A2"
+     ],
+     "end": "exit",
+     "end_at": "left_edge"
+    }
+   ]
+  },
+  "lit": {
+   "red_only": [],
+   "blue_only": [],
+   "both": [
+    "A2",
+    "B2",
+    "C2",
+    "D2",
+    "E2",
+    "F2",
+    "G2",
+    "H2",
+    "I2",
+    "A5",
+    "B5",
+    "C5",
+    "D5",
+    "E5",
+    "F5",
+    "G5",
+    "H5",
+    "I5",
+    "A8",
+    "B8",
+    "C8",
+    "D8",
+    "E8",
+    "F8",
+    "G8",
+    "H8",
+    "I8"
+   ]
+  },
+  "points": {
+   "red": 0,
+   "blue": 0
+  }
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "moves": {
+    "red": {
+     "action": "place",
+     "cell": "E4",
+     "mirror": "slash"
+    },
+    "blue": {
+     "action": "place",
+     "cell": "E4",
+     "mirror": "backslash"
+    }
+   },
+   "status": {
+    "red": "crystal",
+    "blue": "crystal"
+   },
+   "events": [
+    {
+     "type": "crystal",
+     "cell": "E4",
+     "message": "both players placed a mirror on E4 at the same time, so it became a crystal"
+    }
+   ],
+   "rejected": [
+    {
+     "color": "red",
+     "move": {
+      "action": "place",
+      "cell": "A2",
+      "mirror": "slash"
+     },
+     "error": {
+      "code": "protected_cell",
+      "message": "A2 is a protected lens cell next to a light port; mirrors cannot be placed there"
+     }
+    }
+   ],
+   "rejected_count": {
+    "red": 1,
+    "blue": 0
+   },
+   "comments": {
+    "red": "<b>E4</b> & \"go\"",
+    "blue": "同じマス?"
+   },
+   "gained": {
+    "red": 0,
+    "blue": 0
+   },
+   "total": {
+    "red": 0,
+    "blue": 0
+   },
+   "board": [
+    ".........",
+    ".........",
+    "#..#..#./",
+    "....#....",
+    ".........",
+    ".....L...",
+    ".........",
+    ".........",
+    "....#...."
+   ],
+   "light": [
+    ".........",
+    "WWWWWWWWW",
+    "#..#..#..",
+    "....#....",
+    "WWWWWWWWW",
+    ".........",
+    ".........",
+    "WWWWWWWWW",
+    "....#...."
+   ],
+   "mirrors": [
+    {
+     "cell": "I3",
+     "mirror": "slash",
+     "locked": false
+    },
+    {
+     "cell": "F6",
+     "mirror": "backslash",
+     "locked": false
+    }
+   ],
+   "crystals": [
+    "A3",
+    "D3",
+    "G3",
+    "E4",
+    "E9"
+   ],
+   "locked_next": [],
+   "beams": {
+    "red": [
+     {
+      "port": "red_row2",
+      "enters_at": "A2",
+      "direction": "east",
+      "cells": [
+       "A2",
+       "B2",
+       "C2",
+       "D2",
+       "E2",
+       "F2",
+       "G2",
+       "H2",
+       "I2"
+      ],
+      "end": "exit",
+      "end_at": "right_edge"
+     },
+     {
+      "port": "red_row5",
+      "enters_at": "A5",
+      "direction": "east",
+      "cells": [
+       "A5",
+       "B5",
+       "C5",
+       "D5",
+       "E5",
+       "F5",
+       "G5",
+       "H5",
+       "I5"
+      ],
+      "end": "exit",
+      "end_at": "right_edge"
+     },
+     {
+      "port": "red_row8",
+      "enters_at": "A8",
+      "direction": "east",
+      "cells": [
+       "A8",
+       "B8",
+       "C8",
+       "D8",
+       "E8",
+       "F8",
+       "G8",
+       "H8",
+       "I8"
+      ],
+      "end": "exit",
+      "end_at": "right_edge"
+     }
+    ],
+    "blue": [
+     {
+      "port": "blue_row8",
+      "enters_at": "I8",
+      "direction": "west",
+      "cells": [
+       "I8",
+       "H8",
+       "G8",
+       "F8",
+       "E8",
+       "D8",
+       "C8",
+       "B8",
+       "A8"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     },
+     {
+      "port": "blue_row5",
+      "enters_at": "I5",
+      "direction": "west",
+      "cells": [
+       "I5",
+       "H5",
+       "G5",
+       "F5",
+       "E5",
+       "D5",
+       "C5",
+       "B5",
+       "A5"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     },
+     {
+      "port": "blue_row2",
+      "enters_at": "I2",
+      "direction": "west",
+      "cells": [
+       "I2",
+       "H2",
+       "G2",
+       "F2",
+       "E2",
+       "D2",
+       "C2",
+       "B2",
+       "A2"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     }
+    ]
+   },
+   "lit": {
+    "red_only": [],
+    "blue_only": [],
+    "both": [
+     "A2",
+     "B2",
+     "C2",
+     "D2",
+     "E2",
+     "F2",
+     "G2",
+     "H2",
+     "I2",
+     "A5",
+     "B5",
+     "C5",
+     "D5",
+     "E5",
+     "F5",
+     "G5",
+     "H5",
+     "I5",
+     "A8",
+     "B8",
+     "C8",
+     "D8",
+     "E8",
+     "F8",
+     "G8",
+     "H8",
+     "I8"
+    ]
+   },
+   "points": {
+    "red": 0,
+    "blue": 0
+   }
+  },
+  {
+   "round": 2,
+   "moves": {
+    "red": {
+     "action": "place",
+     "cell": "D2",
+     "mirror": "backslash"
+    },
+    "blue": {
+     "action": "place",
+     "cell": "F8",
+     "mirror": "slash"
+    }
+   },
+   "status": {
+    "red": "applied",
+    "blue": "applied"
+   },
+   "events": [],
+   "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
+   "comments": {},
+   "gained": {
+    "red": 15,
+    "blue": 10
+   },
+   "total": {
+    "red": 15,
+    "blue": 10
+   },
+   "board": [
+    ".........",
+    "...L.....",
+    "#..#..#./",
+    "....#....",
+    ".........",
+    ".....L...",
+    ".........",
+    "...../...",
+    "....#...."
+   ],
+   "light": [
+    "...B.....",
+    "RRRWBBBBB",
+    "#..#..#..",
+    "....#....",
+    "WWWWWWWWW",
+    "RRRRRR...",
+    ".....R...",
+    "RRRRRWBBB",
+    "....#B..."
+   ],
+   "mirrors": [
+    {
+     "cell": "D2",
+     "mirror": "backslash",
+     "locked": true
+    },
+    {
+     "cell": "I3",
+     "mirror": "slash",
+     "locked": false
+    },
+    {
+     "cell": "F6",
+     "mirror": "backslash",
+     "locked": false
+    },
+    {
+     "cell": "F8",
+     "mirror": "slash",
+     "locked": true
+    }
+   ],
+   "crystals": [
+    "A3",
+    "D3",
+    "G3",
+    "E4",
+    "E9"
+   ],
+   "locked_next": [
+    "D2",
+    "F8"
+   ],
+   "beams": {
+    "red": [
+     {
+      "port": "red_row2",
+      "enters_at": "A2",
+      "direction": "east",
+      "cells": [
+       "A2",
+       "B2",
+       "C2",
+       "D2"
+      ],
+      "end": "crystal",
+      "end_at": "D3"
+     },
+     {
+      "port": "red_row5",
+      "enters_at": "A5",
+      "direction": "east",
+      "cells": [
+       "A5",
+       "B5",
+       "C5",
+       "D5",
+       "E5",
+       "F5",
+       "G5",
+       "H5",
+       "I5"
+      ],
+      "end": "exit",
+      "end_at": "right_edge"
+     },
+     {
+      "port": "red_row8",
+      "enters_at": "A8",
+      "direction": "east",
+      "cells": [
+       "A8",
+       "B8",
+       "C8",
+       "D8",
+       "E8",
+       "F8",
+       "F7",
+       "F6",
+       "E6",
+       "D6",
+       "C6",
+       "B6",
+       "A6"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     }
+    ],
+    "blue": [
+     {
+      "port": "blue_row8",
+      "enters_at": "I8",
+      "direction": "west",
+      "cells": [
+       "I8",
+       "H8",
+       "G8",
+       "F8",
+       "F9"
+      ],
+      "end": "exit",
+      "end_at": "bottom_edge"
+     },
+     {
+      "port": "blue_row5",
+      "enters_at": "I5",
+      "direction": "west",
+      "cells": [
+       "I5",
+       "H5",
+       "G5",
+       "F5",
+       "E5",
+       "D5",
+       "C5",
+       "B5",
+       "A5"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     },
+     {
+      "port": "blue_row2",
+      "enters_at": "I2",
+      "direction": "west",
+      "cells": [
+       "I2",
+       "H2",
+       "G2",
+       "F2",
+       "E2",
+       "D2",
+       "D1"
+      ],
+      "end": "exit",
+      "end_at": "top_edge"
+     }
+    ]
+   },
+   "lit": {
+    "red_only": [
+     "A2",
+     "B2",
+     "C2",
+     "A6",
+     "B6",
+     "C6",
+     "D6",
+     "E6",
+     "F6",
+     "F7",
+     "A8",
+     "B8",
+     "C8",
+     "D8",
+     "E8"
+    ],
+    "blue_only": [
+     "D1",
+     "E2",
+     "F2",
+     "G2",
+     "H2",
+     "I2",
+     "G8",
+     "H8",
+     "I8",
+     "F9"
+    ],
+    "both": [
+     "D2",
+     "A5",
+     "B5",
+     "C5",
+     "D5",
+     "E5",
+     "F5",
+     "G5",
+     "H5",
+     "I5",
+     "F8"
+    ]
+   },
+   "points": {
+    "red": 15,
+    "blue": 10
+   }
+  },
+  {
+   "round": 3,
+   "moves": {
+    "red": {
+     "action": "pass"
+    },
+    "blue": {
+     "action": "pass"
+    }
+   },
+   "status": {
+    "red": "pass",
+    "blue": "timeout"
+   },
+   "events": [],
+   "rejected": [
+    {
+     "color": "red",
+     "move": {
+      "action": "flip",
+      "cell": "D2"
+     },
+     "error": {
+      "code": "locked",
+      "message": "D2 was placed or flipped in the previous round, so it cannot be flipped this round"
+     }
+    }
+   ],
+   "rejected_count": {
+    "red": 1,
+    "blue": 0
+   },
+   "comments": {},
+   "gained": {
+    "red": 15,
+    "blue": 10
+   },
+   "total": {
+    "red": 30,
+    "blue": 20
+   },
+   "board": [
+    ".........",
+    "...L.....",
+    "#..#..#./",
+    "....#....",
+    ".........",
+    ".....L...",
+    ".........",
+    "...../...",
+    "....#...."
+   ],
+   "light": [
+    "...B.....",
+    "RRRWBBBBB",
+    "#..#..#..",
+    "....#....",
+    "WWWWWWWWW",
+    "RRRRRR...",
+    ".....R...",
+    "RRRRRWBBB",
+    "....#B..."
+   ],
+   "mirrors": [
+    {
+     "cell": "D2",
+     "mirror": "backslash",
+     "locked": false
+    },
+    {
+     "cell": "I3",
+     "mirror": "slash",
+     "locked": false
+    },
+    {
+     "cell": "F6",
+     "mirror": "backslash",
+     "locked": false
+    },
+    {
+     "cell": "F8",
+     "mirror": "slash",
+     "locked": false
+    }
+   ],
+   "crystals": [
+    "A3",
+    "D3",
+    "G3",
+    "E4",
+    "E9"
+   ],
+   "locked_next": [],
+   "beams": {
+    "red": [
+     {
+      "port": "red_row2",
+      "enters_at": "A2",
+      "direction": "east",
+      "cells": [
+       "A2",
+       "B2",
+       "C2",
+       "D2"
+      ],
+      "end": "crystal",
+      "end_at": "D3"
+     },
+     {
+      "port": "red_row5",
+      "enters_at": "A5",
+      "direction": "east",
+      "cells": [
+       "A5",
+       "B5",
+       "C5",
+       "D5",
+       "E5",
+       "F5",
+       "G5",
+       "H5",
+       "I5"
+      ],
+      "end": "exit",
+      "end_at": "right_edge"
+     },
+     {
+      "port": "red_row8",
+      "enters_at": "A8",
+      "direction": "east",
+      "cells": [
+       "A8",
+       "B8",
+       "C8",
+       "D8",
+       "E8",
+       "F8",
+       "F7",
+       "F6",
+       "E6",
+       "D6",
+       "C6",
+       "B6",
+       "A6"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     }
+    ],
+    "blue": [
+     {
+      "port": "blue_row8",
+      "enters_at": "I8",
+      "direction": "west",
+      "cells": [
+       "I8",
+       "H8",
+       "G8",
+       "F8",
+       "F9"
+      ],
+      "end": "exit",
+      "end_at": "bottom_edge"
+     },
+     {
+      "port": "blue_row5",
+      "enters_at": "I5",
+      "direction": "west",
+      "cells": [
+       "I5",
+       "H5",
+       "G5",
+       "F5",
+       "E5",
+       "D5",
+       "C5",
+       "B5",
+       "A5"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     },
+     {
+      "port": "blue_row2",
+      "enters_at": "I2",
+      "direction": "west",
+      "cells": [
+       "I2",
+       "H2",
+       "G2",
+       "F2",
+       "E2",
+       "D2",
+       "D1"
+      ],
+      "end": "exit",
+      "end_at": "top_edge"
+     }
+    ]
+   },
+   "lit": {
+    "red_only": [
+     "A2",
+     "B2",
+     "C2",
+     "A6",
+     "B6",
+     "C6",
+     "D6",
+     "E6",
+     "F6",
+     "F7",
+     "A8",
+     "B8",
+     "C8",
+     "D8",
+     "E8"
+    ],
+    "blue_only": [
+     "D1",
+     "E2",
+     "F2",
+     "G2",
+     "H2",
+     "I2",
+     "G8",
+     "H8",
+     "I8",
+     "F9"
+    ],
+    "both": [
+     "D2",
+     "A5",
+     "B5",
+     "C5",
+     "D5",
+     "E5",
+     "F5",
+     "G5",
+     "H5",
+     "I5",
+     "F8"
+    ]
+   },
+   "points": {
+    "red": 15,
+    "blue": 10
+   }
+  },
+  {
+   "round": 4,
+   "moves": {
+    "red": {
+     "action": "flip",
+     "cell": "D2"
+    },
+    "blue": {
+     "action": "flip",
+     "cell": "D2"
+    }
+   },
+   "status": {
+    "red": "same_flip",
+    "blue": "same_flip"
+   },
+   "events": [
+    {
+     "type": "same_flip",
+     "cell": "D2",
+     "message": "both players flipped D2 at the same time, so it flipped twice and is unchanged"
+    }
+   ],
+   "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
+   "comments": {},
+   "gained": {
+    "red": 15,
+    "blue": 10
+   },
+   "total": {
+    "red": 45,
+    "blue": 30
+   },
+   "board": [
+    ".........",
+    "...L.....",
+    "#..#..#./",
+    "....#....",
+    ".........",
+    ".....L...",
+    ".........",
+    "...../...",
+    "....#...."
+   ],
+   "light": [
+    "...B.....",
+    "RRRWBBBBB",
+    "#..#..#..",
+    "....#....",
+    "WWWWWWWWW",
+    "RRRRRR...",
+    ".....R...",
+    "RRRRRWBBB",
+    "....#B..."
+   ],
+   "mirrors": [
+    {
+     "cell": "D2",
+     "mirror": "backslash",
+     "locked": true
+    },
+    {
+     "cell": "I3",
+     "mirror": "slash",
+     "locked": false
+    },
+    {
+     "cell": "F6",
+     "mirror": "backslash",
+     "locked": false
+    },
+    {
+     "cell": "F8",
+     "mirror": "slash",
+     "locked": false
+    }
+   ],
+   "crystals": [
+    "A3",
+    "D3",
+    "G3",
+    "E4",
+    "E9"
+   ],
+   "locked_next": [
+    "D2"
+   ],
+   "beams": {
+    "red": [
+     {
+      "port": "red_row2",
+      "enters_at": "A2",
+      "direction": "east",
+      "cells": [
+       "A2",
+       "B2",
+       "C2",
+       "D2"
+      ],
+      "end": "crystal",
+      "end_at": "D3"
+     },
+     {
+      "port": "red_row5",
+      "enters_at": "A5",
+      "direction": "east",
+      "cells": [
+       "A5",
+       "B5",
+       "C5",
+       "D5",
+       "E5",
+       "F5",
+       "G5",
+       "H5",
+       "I5"
+      ],
+      "end": "exit",
+      "end_at": "right_edge"
+     },
+     {
+      "port": "red_row8",
+      "enters_at": "A8",
+      "direction": "east",
+      "cells": [
+       "A8",
+       "B8",
+       "C8",
+       "D8",
+       "E8",
+       "F8",
+       "F7",
+       "F6",
+       "E6",
+       "D6",
+       "C6",
+       "B6",
+       "A6"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     }
+    ],
+    "blue": [
+     {
+      "port": "blue_row8",
+      "enters_at": "I8",
+      "direction": "west",
+      "cells": [
+       "I8",
+       "H8",
+       "G8",
+       "F8",
+       "F9"
+      ],
+      "end": "exit",
+      "end_at": "bottom_edge"
+     },
+     {
+      "port": "blue_row5",
+      "enters_at": "I5",
+      "direction": "west",
+      "cells": [
+       "I5",
+       "H5",
+       "G5",
+       "F5",
+       "E5",
+       "D5",
+       "C5",
+       "B5",
+       "A5"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     },
+     {
+      "port": "blue_row2",
+      "enters_at": "I2",
+      "direction": "west",
+      "cells": [
+       "I2",
+       "H2",
+       "G2",
+       "F2",
+       "E2",
+       "D2",
+       "D1"
+      ],
+      "end": "exit",
+      "end_at": "top_edge"
+     }
+    ]
+   },
+   "lit": {
+    "red_only": [
+     "A2",
+     "B2",
+     "C2",
+     "A6",
+     "B6",
+     "C6",
+     "D6",
+     "E6",
+     "F6",
+     "F7",
+     "A8",
+     "B8",
+     "C8",
+     "D8",
+     "E8"
+    ],
+    "blue_only": [
+     "D1",
+     "E2",
+     "F2",
+     "G2",
+     "H2",
+     "I2",
+     "G8",
+     "H8",
+     "I8",
+     "F9"
+    ],
+    "both": [
+     "D2",
+     "A5",
+     "B5",
+     "C5",
+     "D5",
+     "E5",
+     "F5",
+     "G5",
+     "H5",
+     "I5",
+     "F8"
+    ]
+   },
+   "points": {
+    "red": 15,
+    "blue": 10
+   }
+  },
+  {
+   "round": 5,
+   "moves": {
+    "red": {
+     "action": "place",
+     "cell": "C4",
+     "mirror": "slash"
+    },
+    "blue": {
+     "action": "pass"
+    }
+   },
+   "status": {
+    "red": "applied",
+    "blue": "timeout"
+   },
+   "events": [],
+   "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
+   "comments": {},
+   "gained": {
+    "red": 15,
+    "blue": 10
+   },
+   "total": {
+    "red": 60,
+    "blue": 40
+   },
+   "board": [
+    ".........",
+    "...L.....",
+    "#..#..#./",
+    "../.#....",
+    ".........",
+    ".....L...",
+    ".........",
+    "...../...",
+    "....#...."
+   ],
+   "light": [
+    "...B.....",
+    "RRRWBBBBB",
+    "#..#..#..",
+    "....#....",
+    "WWWWWWWWW",
+    "RRRRRR...",
+    ".....R...",
+    "RRRRRWBBB",
+    "....#B..."
+   ],
+   "mirrors": [
+    {
+     "cell": "D2",
+     "mirror": "backslash",
+     "locked": false
+    },
+    {
+     "cell": "I3",
+     "mirror": "slash",
+     "locked": false
+    },
+    {
+     "cell": "C4",
+     "mirror": "slash",
+     "locked": true
+    },
+    {
+     "cell": "F6",
+     "mirror": "backslash",
+     "locked": false
+    },
+    {
+     "cell": "F8",
+     "mirror": "slash",
+     "locked": false
+    }
+   ],
+   "crystals": [
+    "A3",
+    "D3",
+    "G3",
+    "E4",
+    "E9"
+   ],
+   "locked_next": [
+    "C4"
+   ],
+   "beams": {
+    "red": [
+     {
+      "port": "red_row2",
+      "enters_at": "A2",
+      "direction": "east",
+      "cells": [
+       "A2",
+       "B2",
+       "C2",
+       "D2"
+      ],
+      "end": "crystal",
+      "end_at": "D3"
+     },
+     {
+      "port": "red_row5",
+      "enters_at": "A5",
+      "direction": "east",
+      "cells": [
+       "A5",
+       "B5",
+       "C5",
+       "D5",
+       "E5",
+       "F5",
+       "G5",
+       "H5",
+       "I5"
+      ],
+      "end": "exit",
+      "end_at": "right_edge"
+     },
+     {
+      "port": "red_row8",
+      "enters_at": "A8",
+      "direction": "east",
+      "cells": [
+       "A8",
+       "B8",
+       "C8",
+       "D8",
+       "E8",
+       "F8",
+       "F7",
+       "F6",
+       "E6",
+       "D6",
+       "C6",
+       "B6",
+       "A6"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     }
+    ],
+    "blue": [
+     {
+      "port": "blue_row8",
+      "enters_at": "I8",
+      "direction": "west",
+      "cells": [
+       "I8",
+       "H8",
+       "G8",
+       "F8",
+       "F9"
+      ],
+      "end": "exit",
+      "end_at": "bottom_edge"
+     },
+     {
+      "port": "blue_row5",
+      "enters_at": "I5",
+      "direction": "west",
+      "cells": [
+       "I5",
+       "H5",
+       "G5",
+       "F5",
+       "E5",
+       "D5",
+       "C5",
+       "B5",
+       "A5"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     },
+     {
+      "port": "blue_row2",
+      "enters_at": "I2",
+      "direction": "west",
+      "cells": [
+       "I2",
+       "H2",
+       "G2",
+       "F2",
+       "E2",
+       "D2",
+       "D1"
+      ],
+      "end": "exit",
+      "end_at": "top_edge"
+     }
+    ]
+   },
+   "lit": {
+    "red_only": [
+     "A2",
+     "B2",
+     "C2",
+     "A6",
+     "B6",
+     "C6",
+     "D6",
+     "E6",
+     "F6",
+     "F7",
+     "A8",
+     "B8",
+     "C8",
+     "D8",
+     "E8"
+    ],
+    "blue_only": [
+     "D1",
+     "E2",
+     "F2",
+     "G2",
+     "H2",
+     "I2",
+     "G8",
+     "H8",
+     "I8",
+     "F9"
+    ],
+    "both": [
+     "D2",
+     "A5",
+     "B5",
+     "C5",
+     "D5",
+     "E5",
+     "F5",
+     "G5",
+     "H5",
+     "I5",
+     "F8"
+    ]
+   },
+   "points": {
+    "red": 15,
+    "blue": 10
+   }
+  },
+  {
+   "round": 6,
+   "moves": {
+    "red": {
+     "action": "place",
+     "cell": "C6",
+     "mirror": "slash"
+    },
+    "blue": {
+     "action": "pass"
+    }
+   },
+   "status": {
+    "red": "applied",
+    "blue": "timeout"
+   },
+   "events": [],
+   "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
+   "comments": {},
+   "gained": {
+    "red": 15,
+    "blue": 10
+   },
+   "total": {
+    "red": 75,
+    "blue": 50
+   },
+   "board": [
+    ".........",
+    "...L.....",
+    "#..#..#./",
+    "../.#....",
+    ".........",
+    "../..L...",
+    ".........",
+    "...../...",
+    "....#...."
+   ],
+   "light": [
+    "...B.....",
+    "RRRWBBBBB",
+    "#..#..#..",
+    "....#....",
+    "WWWWWWWWW",
+    "..RRRR...",
+    "..R..R...",
+    "RRRRRWBBB",
+    "..R.#B..."
+   ],
+   "mirrors": [
+    {
+     "cell": "D2",
+     "mirror": "backslash",
+     "locked": false
+    },
+    {
+     "cell": "I3",
+     "mirror": "slash",
+     "locked": false
+    },
+    {
+     "cell": "C4",
+     "mirror": "slash",
+     "locked": false
+    },
+    {
+     "cell": "C6",
+     "mirror": "slash",
+     "locked": true
+    },
+    {
+     "cell": "F6",
+     "mirror": "backslash",
+     "locked": false
+    },
+    {
+     "cell": "F8",
+     "mirror": "slash",
+     "locked": false
+    }
+   ],
+   "crystals": [
+    "A3",
+    "D3",
+    "G3",
+    "E4",
+    "E9"
+   ],
+   "locked_next": [
+    "C6"
+   ],
+   "beams": {
+    "red": [
+     {
+      "port": "red_row2",
+      "enters_at": "A2",
+      "direction": "east",
+      "cells": [
+       "A2",
+       "B2",
+       "C2",
+       "D2"
+      ],
+      "end": "crystal",
+      "end_at": "D3"
+     },
+     {
+      "port": "red_row5",
+      "enters_at": "A5",
+      "direction": "east",
+      "cells": [
+       "A5",
+       "B5",
+       "C5",
+       "D5",
+       "E5",
+       "F5",
+       "G5",
+       "H5",
+       "I5"
+      ],
+      "end": "exit",
+      "end_at": "right_edge"
+     },
+     {
+      "port": "red_row8",
+      "enters_at": "A8",
+      "direction": "east",
+      "cells": [
+       "A8",
+       "B8",
+       "C8",
+       "D8",
+       "E8",
+       "F8",
+       "F7",
+       "F6",
+       "E6",
+       "D6",
+       "C6",
+       "C7",
+       "C8",
+       "C9"
+      ],
+      "end": "exit",
+      "end_at": "bottom_edge"
+     }
+    ],
+    "blue": [
+     {
+      "port": "blue_row8",
+      "enters_at": "I8",
+      "direction": "west",
+      "cells": [
+       "I8",
+       "H8",
+       "G8",
+       "F8",
+       "F9"
+      ],
+      "end": "exit",
+      "end_at": "bottom_edge"
+     },
+     {
+      "port": "blue_row5",
+      "enters_at": "I5",
+      "direction": "west",
+      "cells": [
+       "I5",
+       "H5",
+       "G5",
+       "F5",
+       "E5",
+       "D5",
+       "C5",
+       "B5",
+       "A5"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     },
+     {
+      "port": "blue_row2",
+      "enters_at": "I2",
+      "direction": "west",
+      "cells": [
+       "I2",
+       "H2",
+       "G2",
+       "F2",
+       "E2",
+       "D2",
+       "D1"
+      ],
+      "end": "exit",
+      "end_at": "top_edge"
+     }
+    ]
+   },
+   "lit": {
+    "red_only": [
+     "A2",
+     "B2",
+     "C2",
+     "C6",
+     "D6",
+     "E6",
+     "F6",
+     "C7",
+     "F7",
+     "A8",
+     "B8",
+     "C8",
+     "D8",
+     "E8",
+     "C9"
+    ],
+    "blue_only": [
+     "D1",
+     "E2",
+     "F2",
+     "G2",
+     "H2",
+     "I2",
+     "G8",
+     "H8",
+     "I8",
+     "F9"
+    ],
+    "both": [
+     "D2",
+     "A5",
+     "B5",
+     "C5",
+     "D5",
+     "E5",
+     "F5",
+     "G5",
+     "H5",
+     "I5",
+     "F8"
+    ]
+   },
+   "points": {
+    "red": 15,
+    "blue": 10
+   }
+  },
+  {
+   "round": 7,
+   "moves": {
+    "red": {
+     "action": "place",
+     "cell": "G4",
+     "mirror": "slash"
+    },
+    "blue": {
+     "action": "pass"
+    }
+   },
+   "status": {
+    "red": "applied",
+    "blue": "timeout"
+   },
+   "events": [],
+   "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
+   "comments": {},
+   "gained": {
+    "red": 15,
+    "blue": 10
+   },
+   "total": {
+    "red": 90,
+    "blue": 60
+   },
+   "board": [
+    ".........",
+    "...L.....",
+    "#..#..#./",
+    "../.#./..",
+    ".........",
+    "../..L...",
+    ".........",
+    "...../...",
+    "....#...."
+   ],
+   "light": [
+    "...B.....",
+    "RRRWBBBBB",
+    "#..#..#..",
+    "....#....",
+    "WWWWWWWWW",
+    "..RRRR...",
+    "..R..R...",
+    "RRRRRWBBB",
+    "..R.#B..."
+   ],
+   "mirrors": [
+    {
+     "cell": "D2",
+     "mirror": "backslash",
+     "locked": false
+    },
+    {
+     "cell": "I3",
+     "mirror": "slash",
+     "locked": false
+    },
+    {
+     "cell": "C4",
+     "mirror": "slash",
+     "locked": false
+    },
+    {
+     "cell": "G4",
+     "mirror": "slash",
+     "locked": true
+    },
+    {
+     "cell": "C6",
+     "mirror": "slash",
+     "locked": false
+    },
+    {
+     "cell": "F6",
+     "mirror": "backslash",
+     "locked": false
+    },
+    {
+     "cell": "F8",
+     "mirror": "slash",
+     "locked": false
+    }
+   ],
+   "crystals": [
+    "A3",
+    "D3",
+    "G3",
+    "E4",
+    "E9"
+   ],
+   "locked_next": [
+    "G4"
+   ],
+   "beams": {
+    "red": [
+     {
+      "port": "red_row2",
+      "enters_at": "A2",
+      "direction": "east",
+      "cells": [
+       "A2",
+       "B2",
+       "C2",
+       "D2"
+      ],
+      "end": "crystal",
+      "end_at": "D3"
+     },
+     {
+      "port": "red_row5",
+      "enters_at": "A5",
+      "direction": "east",
+      "cells": [
+       "A5",
+       "B5",
+       "C5",
+       "D5",
+       "E5",
+       "F5",
+       "G5",
+       "H5",
+       "I5"
+      ],
+      "end": "exit",
+      "end_at": "right_edge"
+     },
+     {
+      "port": "red_row8",
+      "enters_at": "A8",
+      "direction": "east",
+      "cells": [
+       "A8",
+       "B8",
+       "C8",
+       "D8",
+       "E8",
+       "F8",
+       "F7",
+       "F6",
+       "E6",
+       "D6",
+       "C6",
+       "C7",
+       "C8",
+       "C9"
+      ],
+      "end": "exit",
+      "end_at": "bottom_edge"
+     }
+    ],
+    "blue": [
+     {
+      "port": "blue_row8",
+      "enters_at": "I8",
+      "direction": "west",
+      "cells": [
+       "I8",
+       "H8",
+       "G8",
+       "F8",
+       "F9"
+      ],
+      "end": "exit",
+      "end_at": "bottom_edge"
+     },
+     {
+      "port": "blue_row5",
+      "enters_at": "I5",
+      "direction": "west",
+      "cells": [
+       "I5",
+       "H5",
+       "G5",
+       "F5",
+       "E5",
+       "D5",
+       "C5",
+       "B5",
+       "A5"
+      ],
+      "end": "exit",
+      "end_at": "left_edge"
+     },
+     {
+      "port": "blue_row2",
+      "enters_at": "I2",
+      "direction": "west",
+      "cells": [
+       "I2",
+       "H2",
+       "G2",
+       "F2",
+       "E2",
+       "D2",
+       "D1"
+      ],
+      "end": "exit",
+      "end_at": "top_edge"
+     }
+    ]
+   },
+   "lit": {
+    "red_only": [
+     "A2",
+     "B2",
+     "C2",
+     "C6",
+     "D6",
+     "E6",
+     "F6",
+     "C7",
+     "F7",
+     "A8",
+     "B8",
+     "C8",
+     "D8",
+     "E8",
+     "C9"
+    ],
+    "blue_only": [
+     "D1",
+     "E2",
+     "F2",
+     "G2",
+     "H2",
+     "I2",
+     "G8",
+     "H8",
+     "I8",
+     "F9"
+    ],
+    "both": [
+     "D2",
+     "A5",
+     "B5",
+     "C5",
+     "D5",
+     "E5",
+     "F5",
+     "G5",
+     "H5",
+     "I5",
+     "F8"
+    ]
+   },
+   "points": {
+    "red": 15,
+    "blue": 10
+   }
+  }
+ ],
+ "forfeit": {
+  "loser": "blue",
+  "reason": "timeout",
+  "round": 7
+ },
+ "finished": true,
+ "result": {
+  "winner": "red",
+  "decided_by": "forfeit",
+  "forfeit": {
+   "loser": "blue",
+   "reason": "timeout",
+   "round": 7
+  },
+  "score": {
+   "red": 90,
+   "blue": 60
+  },
+  "rounds_played": 7
+ }
+}
