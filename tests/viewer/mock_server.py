@@ -176,7 +176,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def send_file(self, path, root=STATIC):
+    def send_file(self, path, root=STATIC, base=False):
         real = os.path.realpath(path)
         if not real.startswith(os.path.realpath(root) + os.sep) or not os.path.isfile(real):
             self.send_error(404)
@@ -186,6 +186,8 @@ class Handler(BaseHTTPRequestHandler):
             ctype = "text/javascript"
         with open(real, "rb") as f:
             body = f.read()
+        if base:  # 本物のサーバーと同じく、/ と /watch/{id} では静的ファイルを /static/ から読ませる
+            body = body.replace(b"<head>", b'<head>\n<base href="/static/">', 1)
         self.send_response(200)
         self.send_header("Content-Type", ctype + ("; charset=utf-8" if ctype.startswith("text") or ctype.endswith("json") else ""))
         self.send_header("Content-Length", str(len(body)))
@@ -197,9 +199,9 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         w = self.world
         if path == "/":
-            return self.send_file(os.path.join(STATIC, "index.html"))
+            return self.send_file(os.path.join(STATIC, "index.html"), base=True)
         if path.startswith("/watch/"):
-            return self.send_file(os.path.join(STATIC, "watch.html"))
+            return self.send_file(os.path.join(STATIC, "watch.html"), base=True)
         if path.startswith("/static/"):
             return self.send_file(os.path.join(STATIC, *path[len("/static/"):].split("/")))
         if path.startswith("/tests/viewer/"):  # ブラウザ内の確認のページと、テスト用の記録

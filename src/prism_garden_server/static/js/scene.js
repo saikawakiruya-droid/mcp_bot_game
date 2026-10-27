@@ -428,7 +428,7 @@ function normServerPair(p, sr) {
   const a = games[0].redName, b = games[0].blueName;
   if (games[1] && !games[1].redName) { games[1].redName = b; games[1].blueName = a; }
   let result = null;
-  if (sr && sr.decided_by && sr.decided_by !== 'unfinished') {
+  if (sr && sr.decided_by && sr.decided_by !== 'unfinished' && sr.decided_by !== 'cancelled') {
     const draw = !sr.winner || sr.winner === 'draw';
     result = {
       winner: draw ? 'draw' : sr.winner,

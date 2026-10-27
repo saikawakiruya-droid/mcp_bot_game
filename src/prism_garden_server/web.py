@@ -36,7 +36,7 @@ SECURITY_HEADERS = {
 }
 # インラインのスクリプトは許さない(一言・名前は利用者が書いた文なので、画面が誤って HTML として入れても動かないように)
 PAGE_CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'")
+            "img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'")
 
 
 def compile_patterns(allowed: list[str]) -> list[re.Pattern]:
@@ -179,6 +179,21 @@ def _static(name: str) -> Response:
     return FileResponse(path, media_type=media, headers=headers)
 
 
+def _page(name: str) -> Response:
+    """/ と /watch/{id} で配る HTML。<head> の直後に <base href="/static/"> を入れ、CSS と JS を /static/ から読ませる。"""
+    path = os.path.join(STATIC_DIR, name)
+    try:
+        with open(path, "rb") as f:
+            body = f.read()
+    except OSError:
+        return PlainTextResponse("not found", status_code=404, headers=SECURITY_HEADERS)
+    body = body.replace(b"<head>", b'<head>\n<base href="/static/">', 1)
+    headers = dict(SECURITY_HEADERS)
+    headers["Content-Security-Policy"] = PAGE_CSP
+    headers["Cache-Control"] = "no-cache"
+    return Response(body, media_type="text/html; charset=utf-8", headers=headers)
+
+
 def add_routes(mcp, arena: Arena) -> None:
     """MCPServer に観戦の経路を足す(同じ Starlette のアプリに載る)。"""
     cfg = arena.cfg
@@ -197,13 +212,13 @@ def add_routes(mcp, arena: Arena) -> None:
 
     @mcp.custom_route("/", methods=["GET"])
     async def index(request: Request) -> Response:
-        return _static("index.html")
+        return _page("index.html")
 
     @mcp.custom_route("/watch/{spectate_id}", methods=["GET"])
     async def watch(request: Request) -> Response:
         if arena.get_series(request.path_params["spectate_id"]) is None:
             return PlainTextResponse("match not found", status_code=404, headers=SECURITY_HEADERS)
-        return _static("watch.html")
+        return _page("watch.html")
 
     @mcp.custom_route("/static/{name:path}", methods=["GET"])
     async def static(request: Request) -> Response:
