@@ -228,3 +228,64 @@ test('結果の説明: 同点の決着と引き分け', () => {
   assert.equal(S.leadText(10, 4, names), '▲ R が 6 点リード');
   assert.equal(S.leadText(4, 4, names), '同点');
 });
+
+// ---- サーバーの形(組全体の記録・スナップショットの pair)
+function serverPair(g1, g2, gameNo) {
+  const names = (rec) => ({ red: { name: rec.players.red, kind: 'bot' }, blue: { name: rec.players.blue, kind: 'bot' } });
+  const games = [{ game: 1, players: names(g1), result: g1.result }];
+  if (gameNo === 2) games.push({ game: 2, players: names(g2), result: g2.result });
+  return { enabled: true, game_number: gameNo, games_in_match: 2, games, previous_records: gameNo === 2 ? [g1] : [] };
+}
+
+test('サーバーの組全体の記録(match_record)を試合の列にする', () => {
+  const [, g1] = RECORDS.find(([n]) => n === 'samples/pair_s11_g1.json');
+  const [, g2] = RECORDS.find(([n]) => n === 'samples/pair_s11_g2.json');
+  const result = { winner: 'look', winner_player: 0, decided_by: 'margin', margin_player0: 227 };
+  const x = { format: 'prism_garden/match_record', pair: true, games: [g1, g2], result };
+  const sr = S.seriesFromRecord(x);
+  assert.equal(sr.records.length, 2);
+  assert.equal(sr.pair.games_in_match, 2);
+  const p = S.buildScene(sr.records[1], 15, { pair: { ...sr.pair, game_number: 2 }, seriesResult: sr.result }).pair;
+  assert.equal(p.index, 2);
+  assert.equal(p.games[1].redName, 'diff');
+  assert.equal(p.games[1].blueName, 'look');
+  assert.equal(p.result.text, '組の勝ち: look');
+  assert.equal(p.result.margin, 227);
+  // 1試合だけの組
+  const single = S.seriesFromRecord({ format: 'prism_garden/match_record', pair: false, games: [g1], result: null });
+  assert.equal(single.records.length, 1);
+  assert.equal(single.pair, null);
+  // エンジンの記録はそのまま1つ
+  assert.equal(S.seriesFromRecord(g1).records[0], g1);
+  assert.equal(S.seriesFromRecord({ format: 'x' }).records.length, 0);
+});
+
+test('スナップショットから試合の列: 前の試合の記録 + 今の試合', () => {
+  const [, g1] = RECORDS.find(([n]) => n === 'samples/pair_s11_g1.json');
+  const [, g2] = RECORDS.find(([n]) => n === 'samples/pair_s11_g2.json');
+  const snap = { status: 'playing', pair: serverPair(g1, g2, 2), record: g2 };
+  const sr = S.seriesFromSnapshot(snap);
+  assert.equal(sr.records.length, 2);
+  assert.equal(sr.records[0], g1);
+  // 1試合目の途中: 2試合目は「これから」、組の結果はない
+  const p1 = S.normPair(serverPair(g1, g2, 1), null, null);
+  assert.equal(p1.index, 1);
+  assert.equal(p1.games.length, 2);
+  assert.equal(p1.games[1].status, 'waiting');
+  assert.equal(p1.games[1].redName, 'diff', '2試合目は色を入れ替える');
+  assert.equal(p1.result, null);
+  // 待ち(記録なし)と、1試合だけ
+  assert.equal(S.seriesFromSnapshot({ status: 'waiting', pair: { enabled: true, game_number: 0, games_in_match: 2, games: [] }, record: null }).records.length, 0);
+  assert.equal(S.normPair({ enabled: false, game_number: 1, games_in_match: 1, games: [] }), null);
+  // 終わっていない組の結果は出さない
+  assert.equal(S.normPair(serverPair(g1, g2, 2), null, { decided_by: 'unfinished', winner: null }).result, null);
+  assert.equal(S.normPair(serverPair(g1, g2, 2), null, { decided_by: 'draw', winner: 'draw' }).result.text, '組は引き分け');
+});
+
+test('断られた手の数は rejected_count を使う(一覧は上限で切られることがある)', () => {
+  const rec = JSON.parse(JSON.stringify(fixture('events.json')));
+  rec.rounds[0].rejected_count = { red: 12, blue: 0 };
+  assert.equal(S.buildScene(rec, 1).moves.red.rejectedCount, 12);
+  delete rec.rounds[0].rejected_count;
+  assert.equal(S.buildScene(rec, 1).moves.red.rejectedCount, 1);
+});

@@ -284,6 +284,7 @@ export function buildScene(rec, k, opts = {}) {
         side, move: mv, status, short: moveShort(mv, status), text: long.text, change: long.change || '',
         cell: long.cell, gained: (rd.gained || {})[side] || 0,
         rejected: (rd.rejected || []).filter((r) => r.color === side).map((r) => (r.error && r.error.code) || 'rejected'),
+        rejectedCount: rd.rejected_count && typeof rd.rejected_count[side] === 'number' ? rd.rejected_count[side] : (rd.rejected || []).filter((r) => r.color === side).length,
       };
     }
   }
@@ -328,7 +329,7 @@ export function buildScene(rec, k, opts = {}) {
     finished: finishedHere,
     result,
     live: opts.live && k === n && !rec.finished ? normLive(opts.live) : null,
-    pair: normPair(opts.pair || (rec.meta && rec.meta.pair), names),
+    pair: normPair(opts.pair || (rec.meta && rec.meta.pair), names, opts.seriesResult),
     note: rec.meta && typeof rec.meta.note === 'string' ? rec.meta.note : null,
   };
   scene.summary = summaryText(scene);
@@ -367,20 +368,32 @@ export function parseDeadline(v) {
   return null;
 }
 
-/** 2試合1組の情報を表示用にそろえる。形が分からなければ null。 */
-export function normPair(p, names) {
+/**
+ * 2試合1組の情報を表示用にそろえる。形が分からなければ null。
+ * 受け付ける形: (1) サーバーのスナップショットの pair
+ *   {enabled, game_number, games_in_match, games: [{game, players: {red: {name}, blue: {name}}, result}]}
+ *   組の結果はスナップショットの result(seriesResult: {winner: 名前|"draw", decided_by, margin_player0})
+ * (2) 見本の記録の meta.pair {index, of, a, b, games: [{index, record, result}], result: pair_result}
+ */
+export function normPair(p, names, seriesResult) {
   if (!p || typeof p !== 'object') return null;
+  if ('game_number' in p || 'games_in_match' in p || 'enabled' in p) return normServerPair(p, seriesResult);
   const index = Number(p.index || p.game || p.game_index || 0) || null;
   const of = Number(p.of || p.games_total || 2) || 2;
   const a = p.a || (p.players && p.players.a) || null;
   const b = p.b || (p.players && p.players.b) || null;
-  const games = Array.isArray(p.games) ? p.games.map((g, i) => ({
-    index: Number(g.index || i + 1),
-    spectateId: g.spectate_id || null,
-    record: g.record || null,
-    status: g.status || (g.result ? 'finished' : null),
-    result: g.result || null,
-  })) : [];
+  const games = Array.isArray(p.games) ? p.games.map((g, i) => {
+    const idx = Number(g.index || i + 1);
+    return {
+      index: idx,
+      redName: idx === 1 ? a : b,
+      blueName: idx === 1 ? b : a,
+      spectateId: g.spectate_id || null,
+      record: g.record || null,
+      status: g.status || (g.result ? 'finished' : null),
+      result: g.result || null,
+    };
+  }) : [];
   let pairResult = null;
   if (p.result && p.result.winner) {
     const w = p.result.winner;
@@ -397,6 +410,64 @@ export function normPair(p, names) {
   if (a && names) aSide = names.red === a ? 'red' : names.blue === a ? 'blue' : null;
   if (!aSide && index) aSide = index === 1 ? 'red' : 'blue';
   return { pairId: p.pair_id || null, index, of, a, b, aSide, games, result: pairResult };
+}
+
+function normServerPair(p, sr) {
+  const of = Number(p.games_in_match || 1);
+  if (p.enabled === false || of < 2) return null;
+  const index = Number(p.game_number || 1);
+  const nm = (g, side) => (g && g.players && g.players[side] && g.players[side].name) || null;
+  const games = [];
+  for (let i = 1; i <= of; i++) {
+    const g = (p.games || []).find((x) => Number(x.game) === i) || null;
+    games.push({
+      index: i, redName: nm(g, 'red'), blueName: nm(g, 'blue'), spectateId: null, record: null,
+      status: g ? (g.result ? 'finished' : 'playing') : 'waiting', result: g ? g.result || null : null,
+    });
+  }
+  const a = games[0].redName, b = games[0].blueName;
+  if (games[1] && !games[1].redName) { games[1].redName = b; games[1].blueName = a; }
+  let result = null;
+  if (sr && sr.decided_by && sr.decided_by !== 'unfinished') {
+    const draw = !sr.winner || sr.winner === 'draw';
+    result = {
+      winner: draw ? 'draw' : sr.winner,
+      text: draw ? '組は引き分け' : `組の勝ち: ${sr.winner}`,
+      margin: typeof sr.margin_player0 === 'number' ? sr.margin_player0 : null,
+      decidedBy: sr.decided_by,
+    };
+  }
+  return { pairId: null, index, of, a, b, aSide: index === 1 ? 'red' : 'blue', games, result };
+}
+
+/**
+ * 記録の JSON(エンジンの1試合の記録か、サーバーの組全体の記録)を、試合の記録の列にする。
+ * 戻り値: {records: [試合の記録...], pair: pair の元データ|null, result: 組の結果|null}
+ */
+export function seriesFromRecord(x) {
+  if (x && x.format === 'prism_garden/match_record') {
+    const records = (x.games || []).filter((g) => !checkRecord(g));
+    const n = x.pair ? 2 : 1;
+    const pair = x.pair ? {
+      enabled: true, game_number: records.length, games_in_match: n,
+      games: records.map((g, i) => ({
+        game: i + 1, result: g.result || null,
+        players: { red: { name: playerName(g, 'red') }, blue: { name: playerName(g, 'blue') } },
+      })),
+    } : null;
+    return { records, pair, result: x.result || null };
+  }
+  if (checkRecord(x)) return { records: [], pair: null, result: null };
+  return { records: [x], pair: (x.meta && x.meta.pair) || null, result: null };
+}
+
+/** スナップショットから試合の記録の列を作る(前の試合の記録 + 今の試合の記録)。 */
+export function seriesFromSnapshot(snap) {
+  const p = snap && snap.pair;
+  const prev = p && Array.isArray(p.previous_records) ? p.previous_records : [];
+  const records = [...prev, snap && snap.record].filter((r) => r && !checkRecord(r));
+  const pair = p && p.enabled !== false && Number(p.games_in_match || 1) > 1 ? p : null;
+  return { records, pair, result: (snap && snap.result) || null };
 }
 
 // ------------------------------------------------------------------ 文字の要約(アクセシビリティ)

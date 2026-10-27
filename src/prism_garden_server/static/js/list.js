@@ -22,6 +22,11 @@ export function nameOf(m, side) {
 
 export function pairLabel(m) {
   const p = m.pair;
+  // サーバーの一覧: pair は真偽、game_number と games_in_match
+  if (p === true || (typeof m.games_in_match === 'number' && m.games_in_match > 1)) {
+    return m.game_number ? `2試合1組 ${m.game_number}試合目` : '2試合1組';
+  }
+  if (p === false) return null;
   if (p && typeof p === 'object') {
     const i = p.index || p.game || p.game_index;
     if (i) return `2試合1組 ${i}試合目`;
@@ -62,8 +67,10 @@ function card(m) {
   vs.append(r, el('span', 'vsx', 'VS'), b);
   a.appendChild(vs);
   const r3 = el('div', 'row3');
-  const sc = m.score && typeof m.score.red === 'number' ? `${m.score.red} 対 ${m.score.blue}` : '';
-  r3.append(el('span', null, sc || (m.round ? `ラウンド ${m.round}` : '')), el('span', null, timeAgo(m.updated_at || m.updated)));
+  let sc = m.score && typeof m.score.red === 'number' ? `${m.score.red} 対 ${m.score.blue}` : '';
+  if (st === 'finished' && m.winner) sc = m.winner === 'draw' ? '引き分け' : `勝ち: ${m.winner}`;
+  else if (st === 'playing' && m.round) sc = `ラウンド ${m.round}${m.max_rounds ? ' / ' + m.max_rounds : ''}${sc ? '・' + sc : ''}`;
+  r3.append(el('span', null, sc), el('span', null, timeAgo(m.updated_at || m.updated)));
   a.appendChild(r3);
   a.setAttribute('aria-label', `${STATUS_JA[st] || st}: ${nameOf(m, 'red')}(赤)対 ${nameOf(m, 'blue')}(青)${pl ? '、' + pl : ''}`);
   return a;

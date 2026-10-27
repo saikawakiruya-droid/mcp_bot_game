@@ -125,6 +125,8 @@ test('一覧: 名前・組・経過時間の読み取り', () => {
   assert.equal(L.pairLabel({ pair: { index: 2, of: 2 } }), '2試合1組 2試合目');
   assert.equal(L.pairLabel({ pair_game: 1 }), '2試合1組 1試合目');
   assert.equal(L.pairLabel({}), null);
+  assert.equal(L.pairLabel({ pair: true, game_number: 2, games_in_match: 2 }), '2試合1組 2試合目');
+  assert.equal(L.pairLabel({ pair: false, game_number: 1, games_in_match: 1 }), null);
   const now = Date.parse('2026-10-27T12:00:00Z');
   assert.equal(L.timeAgo('2026-10-27T11:59:30Z', now), '30 秒前');
   assert.equal(L.timeAgo(now / 1000 - 120, now), '2 分前');

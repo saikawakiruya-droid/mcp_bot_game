@@ -1,16 +1,20 @@
 // watch.js: 観戦ページの入口。URL を読み、記録(?record=)かライブ(/watch/{id})を選んでプレイヤーにつなぐ。
 //
+// 1つの観戦 ID は「組」(1試合、または色を入れ替えた2試合)。試合の記録の列(series.records)を持ち、
+// 表示する試合(series.sel)を選んでプレイヤーに渡す。ライブは最新の試合だけ。
+//
 // URL の引数:
-//   ?record=<URL>   記録の JSON を読み込んで再生する(サーバーなしで確かめる用)
+//   ?record=<URL>   記録の JSON を読み込んで再生する(エンジンの1試合の記録か、サーバーの組全体の記録)
 //   ?id=<観戦 ID>    /watch/{id} の代わり
+//   ?game=<1|2>     2試合1組のとき、最初に表示する試合
 //   ?round=<n>      最初に表示するラウンド(0 = 開始前)
 //   ?speed=<0.5|1|2|4>
-//   ?autoplay=<0|1> 自動で再生するか。round を指定しないときの既定は 1(開始前から再生)
+//   ?autoplay=<0|1> 自動で再生するか。round を指定しないときの既定は 1(1試合目の開始前から再生)
 //   ?layout=stream  配信用(背景を透明、右の欄と操作なし、文字大きめ)
 //   ?quality=low    発光をぼかしでなく線の重ねで出す(重い端末向け)
 
 import { Player } from './player.js';
-import { checkRecord } from './scene.js';
+import { checkRecord, lastIndex, parseDeadline, seriesFromRecord, seriesFromSnapshot } from './scene.js';
 import * as panel from './panel.js';
 
 const params = new URLSearchParams(location.search);
@@ -31,8 +35,20 @@ function spectateIdFromPath() {
 const recordParam = params.get('record');
 const spectateId = recordParam ? null : spectateIdFromPath();
 const recordBase = recordParam ? new URL(recordParam, location.href) : null;
+const apiBase = spectateId ? `/api/matches/${encodeURIComponent(spectateId)}` : null;
+
+// 組の状態
+const series = {
+  records: [], // 試合の記録(1試合目、2試合目)
+  pair: null, // pair の元データ
+  result: null, // 組の結果
+  sel: 0, // 表示中の試合(0 始まり)
+  live: false, // ライブの組か(終局したら false)
+  snapNames: null, // スナップショットの今の試合の名前
+};
 
 function linkFor(game) {
+  if (series.records[game.index - 1]) return `#game=${game.index}`;
   if (game.spectateId) return '/watch/' + encodeURIComponent(game.spectateId) + (stream ? '?layout=stream' : '');
   if (game.record && recordBase) {
     const u = new URL(game.record, recordBase);
@@ -51,7 +67,58 @@ const player = new Player({
   reducedMotion: () => mqReduce.matches,
   linkFor,
   onChange: syncControls,
+  onEnded: playNextGame,
+  onLive: goLive,
 });
+
+function pairFor(i) {
+  const p = series.pair;
+  if (!p) return null;
+  if ('game_number' in p || 'games_in_match' in p) return { ...p, game_number: i + 1 };
+  return p;
+}
+
+/** 試合 i(0 始まり)を表示する。opts.index: 位置、opts.follow: ライブで最新を追う。 */
+function selectGame(i, opts = {}) {
+  if (!series.records.length) return;
+  i = Math.max(0, Math.min(series.records.length - 1, i));
+  const changed = i !== series.sel || player.rec !== series.records[i];
+  series.sel = i;
+  const latest = i === series.records.length - 1;
+  player.mode = series.live && latest ? 'live' : 'record';
+  player.follow = player.mode === 'live' && !!opts.follow;
+  player.pair = pairFor(i);
+  player.seriesResult = series.result;
+  player.names = latest && series.live ? series.snapNames : null;
+  player.liveAvailable = series.live;
+  const rec = series.records[i];
+  const index = opts.follow ? lastIndex(rec) : opts.index !== undefined ? opts.index : changed ? lastIndex(rec) : player.index;
+  if (changed) player.index = -1; // 試合が変わったら動きを付けない
+  player.setRecord(rec, { index });
+  setTitle();
+}
+
+function setTitle() {
+  if (!player.scene) return;
+  const n = player.scene.names;
+  document.title = `${n.red} 対 ${n.blue}${player.mode === 'live' ? '(ライブ)' : ''} - プリズム・ガーデン`;
+}
+
+function playNextGame(p) {
+  // 自動再生で1試合目が終わったら、少し置いて2試合目へ(記録の再生のときだけ)
+  if (p.mode !== 'record' || series.sel >= series.records.length - 1) return;
+  if (series.live && series.sel + 1 === series.records.length - 1) return; // 次はライブの試合: 自動では移らない
+  setTimeout(() => {
+    selectGame(series.sel + 1, { index: 0 });
+    player.play();
+  }, 2400 / player.speed);
+}
+
+function goLive() {
+  if (!series.live) return;
+  player.pause();
+  selectGame(series.records.length - 1, { follow: true });
+}
 
 // ------------------------------------------------------------------ 操作
 
@@ -60,12 +127,15 @@ const ctl = {
   scrub: $('scrub'), pos: $('pos'), speed: $('speed'), live: $('btn-live'), box: $('controls'),
 };
 
+let interacted = false; // 利用者が操作するまでは URL を書き換えない
+for (const ev of ['click', 'input', 'keydown']) document.addEventListener(ev, () => { interacted = true; }, true);
+
 function syncControls(p) {
   const n = p.last;
   ctl.scrub.max = String(n);
-  ctl.scrub.value = String(p.index);
-  ctl.scrub.setAttribute('aria-valuetext', p.index === 0 ? '開始前' : `ラウンド ${p.index} / ${n}`);
-  ctl.pos.textContent = `${p.index} / ${n}`;
+  ctl.scrub.value = String(Math.max(0, p.index));
+  ctl.scrub.setAttribute('aria-valuetext', p.index <= 0 ? '開始前' : `ラウンド ${p.index} / ${n}`);
+  ctl.pos.textContent = `${Math.max(0, p.index)} / ${n}`;
   ctl.first.disabled = ctl.prev.disabled = p.index <= 0;
   ctl.next.disabled = ctl.last.disabled = p.index >= n;
   ctl.play.disabled = n === 0;
@@ -73,36 +143,43 @@ function syncControls(p) {
   ctl.play.setAttribute('aria-label', p.playing ? '停止(スペース)' : '再生(スペース)');
   ctl.play.setAttribute('aria-pressed', p.playing ? 'true' : 'false');
   ctl.speed.value = String(p.speed);
-  const isLive = p.mode === 'live' && p.connection !== 'ended';
-  ctl.live.hidden = !isLive || p.follow;
-  ctl.box.classList.toggle('live-follow', isLive && p.follow);
-  if (interacted && !p.playing && p.rec && p.mode === 'record') {
+  const following = p.mode === 'live' && p.follow;
+  ctl.live.hidden = !p.liveAvailable || following;
+  ctl.box.classList.toggle('live-follow', following && p.liveAvailable);
+  if (interacted && !p.playing && p.rec && !series.live) {
     // 停止中は URL に位置を残す(そのまま共有できる)
     const q = new URLSearchParams(location.search);
-    q.set('round', String(p.index));
+    if (series.records.length > 1) q.set('game', String(series.sel + 1));
+    q.set('round', String(Math.max(0, p.index)));
     q.set('autoplay', '0');
-    history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash);
+    history.replaceState(null, '', location.pathname + '?' + q.toString());
   }
 }
-
-let interacted = false; // 利用者が操作するまでは URL を書き換えない
-for (const ev of ['click', 'input', 'keydown']) document.addEventListener(ev, () => { interacted = true; }, true);
 
 ctl.first.addEventListener('click', () => player.first());
 ctl.prev.addEventListener('click', () => player.step(-1));
 ctl.next.addEventListener('click', () => player.step(1));
 ctl.last.addEventListener('click', () => player.end());
 ctl.play.addEventListener('click', () => player.toggle());
-ctl.live.addEventListener('click', () => player.toLive());
+ctl.live.addEventListener('click', () => goLive());
 ctl.speed.addEventListener('change', () => player.setSpeed(ctl.speed.value));
 ctl.scrub.addEventListener('input', () => { player.pause(); player.go(Number(ctl.scrub.value)); });
+
+// 2試合1組の欄の「n試合目」: 同じページの中で試合を切り替える
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a[href^="#game="]');
+  if (!a) return;
+  e.preventDefault();
+  player.pause();
+  selectGame(Number(a.getAttribute('href').slice(6)) - 1, {});
+});
 
 document.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   const t = e.target;
   const tag = t && t.tagName;
   if (tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && t.type !== 'range')) return;
-  const onButton = tag === 'BUTTON' || tag === 'SUMMARY';
+  const onButton = tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A';
   const onRange = tag === 'INPUT';
   switch (e.key) {
     case ' ': case 'k': case 'K':
@@ -114,7 +191,7 @@ document.addEventListener('keydown', (e) => {
     case 'End': if (onRange) return; e.preventDefault(); player.end(); break;
     case '+': case '=': player.faster(1); break;
     case '-': case '_': player.faster(-1); break;
-    case 'l': case 'L': player.toLive(); break;
+    case 'l': case 'L': goLive(); break;
     default: return;
   }
 });
@@ -132,35 +209,42 @@ async function getJSON(url) {
   return r.json();
 }
 
-function startIndex(rec) {
-  const n = rec.rounds.length;
-  const rp = params.get('round');
-  if (rp !== null && rp !== '' && Number.isFinite(Number(rp))) return { index: Number(rp), autoplay: params.get('autoplay') === '1' };
-  const ap = params.get('autoplay');
-  const autoplay = ap === null ? true : ap === '1';
-  return autoplay ? { index: 0, autoplay: n > 0 } : { index: n, autoplay: false };
-}
-
-function startRecord(rec) {
-  const bad = checkRecord(rec);
-  if (bad) { panel.setMessage(`記録を読めません: ${bad}`); player.draw(false); return; }
-  player.mode = 'record';
-  player.pair = rec.meta && rec.meta.pair ? rec.meta.pair : null;
+/** 記録(1試合か組全体)を再生する。 */
+function startSeries(x) {
+  const sr = seriesFromRecord(x);
+  if (!sr.records.length) {
+    player.draw(false);
+    panel.setMessage(`記録を読めません: ${checkRecord(x) || '試合の記録がありません'}`);
+    return;
+  }
+  series.records = sr.records;
+  series.pair = sr.pair;
+  series.result = sr.result;
+  series.live = false;
   const sp = params.get('speed');
   if (sp) player.setSpeed(sp);
-  const st = startIndex(rec);
-  player.setRecord(rec, { index: st.index });
-  if (rec.meta && rec.meta.note) panel.setNote('この記録について: ' + rec.meta.note);
-  document.title = `${player.scene.names.red} 対 ${player.scene.names.blue} - プリズム・ガーデン`;
-  if (st.autoplay) player.play();
+  const rp = params.get('round');
+  const gp = Number(params.get('game'));
+  const hasRound = rp !== null && rp !== '' && Number.isFinite(Number(rp));
+  const ap = params.get('autoplay');
+  const autoplay = hasRound ? ap === '1' : ap === null ? true : ap === '1';
+  let game = gp >= 1 ? gp - 1 : autoplay && !hasRound ? 0 : sr.records.length - 1;
+  game = Math.max(0, Math.min(sr.records.length - 1, game));
+  const rec = sr.records[game];
+  const index = hasRound ? Number(rp) : autoplay ? 0 : lastIndex(rec);
+  series.sel = -1;
+  selectGame(game, { index });
+  const note = rec.meta && typeof rec.meta.note === 'string' ? rec.meta.note : null;
+  panel.setNote(note ? 'この記録について: ' + note : null);
+  if (autoplay && lastIndex(rec) > 0) player.play();
 }
 
 async function loadRecordParam() {
   panel.setMessage('記録を読み込んでいます…');
   try {
-    const rec = await getJSON(recordBase.href);
+    const x = await getJSON(recordBase.href);
     panel.setMessage(null);
-    startRecord(rec);
+    startSeries(x);
   } catch (err) {
     player.draw(false);
     panel.setMessage(`記録を読み込めませんでした(${err.message})`);
@@ -169,36 +253,79 @@ async function loadRecordParam() {
 
 // ---- ライブ
 
-function applySnapshot(snap, light) {
+function namesOf(snap) {
   const players = snap.players || {};
-  const nm = (s) => (players[s] && (players[s].name || (typeof players[s] === 'string' ? players[s] : null))) || null;
-  player.names = { red: nm('red'), blue: nm('blue') };
-  player.pair = snap.pair || null;
+  const nm = (s) => (players[s] && (typeof players[s] === 'string' ? players[s] : players[s].name)) || null;
+  return { red: nm('red'), blue: nm('blue') };
+}
+
+function applySnapshot(snap) {
+  if (!snap || typeof snap !== 'object' || !('status' in snap)) return; // 中身のない通知(終局の end など)
+  const prevCount = series.records.length;
+  const wasFollowing = prevCount === 0 || (player.mode === 'live' && player.follow);
+  const sr = seriesFromSnapshot(snap);
+  series.snapNames = namesOf(snap);
+  series.pair = sr.pair;
+  series.result = sr.result;
+  if (snap.status === 'finished') series.live = false;
   player.setLiveInfo({ status: snap.status, submitted: snap.submitted || {}, deadline_at: snap.deadline_at });
+  player.liveExtra = { phase: snap.phase || null, nextGameAt: parseDeadline(snap.next_game_starts_by) };
   if (snap.status === 'waiting') player.connection = player.connection === 'reconnecting' ? 'reconnecting' : 'waiting';
   else if (player.connection === 'waiting') player.connection = 'live';
-  const rec = snap.record;
-  if (rec && !checkRecord(rec)) {
-    panel.setMessage(null);
-    player.setRecord(rec, { light });
-  } else {
+  if (!sr.records.length) {
+    series.records = [];
     player.rec = null;
+    player.names = series.snapNames;
+    player.liveAvailable = series.live;
     player.draw(false);
     panel.setMessage(snap.status === 'waiting' ? '対戦相手を待っています' : '盤の準備中です');
     syncControls(player);
+    setTitle();
+    return;
   }
-  document.title = `${player.scene.names.red} 対 ${player.scene.names.blue}(ライブ)- プリズム・ガーデン`;
+  panel.setMessage(null);
+  const sameGame = series.records.length === sr.records.length;
+  series.records = sr.records;
+  const latest = sr.records.length - 1;
+  if (!sameGame && wasFollowing) {
+    selectGame(latest, { follow: true }); // 新しい試合が始まった(または最初の受信)
+  } else if (series.sel === latest && player.mode === 'live') {
+    player.pair = pairFor(latest);
+    player.seriesResult = series.result;
+    player.names = series.snapNames;
+    player.setRecord(sr.records[latest], { light: true });
+  } else {
+    // 前の試合を見ている: 表示はそのまま。前の試合の記録だけ差し替える(同じ内容)
+    series.records[series.sel] = sr.records[series.sel] || series.records[series.sel];
+    player.liveAvailable = series.live;
+    syncControls(player);
+  }
+  setTitle();
 }
 
 async function finishLive() {
   player.connection = 'ended';
+  series.live = false;
+  const following = player.mode === 'live' && player.follow;
   try {
-    const rec = await getJSON(`/api/matches/${encodeURIComponent(spectateId)}/record.json`);
-    if (!checkRecord(rec)) player.setRecord(rec, {});
+    const x = await getJSON(`${apiBase}/record.json`);
+    const sr = seriesFromRecord(x);
+    if (sr.records.length) {
+      series.records = sr.records;
+      if (sr.pair) series.pair = sr.pair;
+      series.result = sr.result || series.result;
+    }
   } catch (_) {
-    player.draw(false); // 記録が取れなくても、最後のスナップショットのまま表示する
+    // 記録が取れなくても、最後のスナップショットのまま表示する
   }
-  syncControls(player);
+  // 最後のラウンドの動きを切らないよう、少し待ってから記録の再生に切り替える
+  setTimeout(() => {
+    const sel = following ? series.records.length - 1 : series.sel;
+    const keep = player.index;
+    series.sel = -1;
+    selectGame(sel, { index: following ? lastIndex(series.records[sel]) : keep });
+    syncControls(player);
+  }, following && !mqReduce.matches ? 1800 / player.speed : 0);
 }
 
 let es = null;
@@ -206,16 +333,16 @@ let retryTimer = null;
 
 function openEvents() {
   if (es) es.close();
-  es = new EventSource(`/api/matches/${encodeURIComponent(spectateId)}/events`);
+  es = new EventSource(`${apiBase}/events`);
   es.addEventListener('open', () => {
-    if (player.connection !== 'waiting') player.connection = 'live';
+    if (player.connection !== 'waiting' && player.connection !== 'ended') player.connection = 'live';
     player.tick();
   });
   es.addEventListener('snapshot', (ev) => {
-    try { applySnapshot(JSON.parse(ev.data), true); } catch (err) { console.error('snapshot', err); }
+    try { applySnapshot(JSON.parse(ev.data)); } catch (err) { console.error('snapshot', err); }
   });
   es.addEventListener('end', (ev) => {
-    try { if (ev.data) applySnapshot(JSON.parse(ev.data), true); } catch (_) { /* 終局の通知に中身がなくてもよい */ }
+    try { if (ev.data) applySnapshot(JSON.parse(ev.data)); } catch (_) { /* 終局の通知に中身がなくてもよい */ }
     es.close();
     es = null;
     finishLive();
@@ -237,31 +364,31 @@ async function loadLive() {
   panel.setMessage('試合を読み込んでいます…');
   let snap;
   try {
-    snap = await getJSON(`/api/matches/${encodeURIComponent(spectateId)}`);
+    snap = await getJSON(apiBase);
   } catch (err) {
     player.draw(false);
     panel.setMessage(String(err.message).startsWith('404') ? 'この観戦 ID の試合は見つかりませんでした' : `試合を読み込めませんでした(${err.message})`);
     return;
   }
   panel.setMessage(null);
-  const sp = params.get('speed');
-  if (sp) player.setSpeed(sp);
   if (snap.status === 'finished') {
-    // 終局済み: 完全な記録を再生する
-    player.names = null;
-    let rec = snap.record;
-    try { rec = await getJSON(`/api/matches/${encodeURIComponent(spectateId)}/record.json`); } catch (_) { /* スナップショットの記録を使う */ }
-    if (!rec) { player.draw(false); panel.setMessage('記録がありません'); return; }
-    if (!rec.meta) rec.meta = {};
-    if (snap.pair && !rec.meta.pair) rec.meta.pair = snap.pair;
-    startRecord(rec);
+    // 終局済み: 組全体の記録を再生する
+    let x = null;
+    try { x = await getJSON(`${apiBase}/record.json`); } catch (_) { /* スナップショットから作る */ }
+    if (!x || !seriesFromRecord(x).records.length) {
+      const sr = seriesFromSnapshot(snap);
+      x = sr.records.length ? { format: 'prism_garden/match_record', pair: !!sr.pair, games: sr.records, result: sr.result } : null;
+    }
+    if (!x) { player.draw(false); panel.setMessage('記録がありません'); return; }
+    startSeries(x);
     return;
   }
-  player.mode = 'live';
-  player.follow = true;
+  const sp = params.get('speed');
+  if (sp) player.setSpeed(sp);
+  series.live = true;
   player.connection = snap.status === 'waiting' ? 'waiting' : 'live';
+  applySnapshot(snap);
   const rp = params.get('round');
-  applySnapshot(snap, false);
   if (rp !== null && rp !== '' && player.rec) player.go(Number(rp));
   openEvents();
 }

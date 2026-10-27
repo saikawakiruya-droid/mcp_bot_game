@@ -18,6 +18,8 @@ export class Player {
     this.reducedMotion = opts.reducedMotion || (() => false);
     this.linkFor = opts.linkFor || null;
     this.onChange = opts.onChange || (() => {});
+    this.onEnded = opts.onEnded || null; // 自動再生が最後まで進んだとき
+    this.onLive = opts.onLive || null; // ライブに戻る(試合の切り替えを含む)
     this.rec = null;
     this.index = 0;
     this.speed = 1;
@@ -27,6 +29,9 @@ export class Player {
     this.live = null; // {status, submitted, deadline_at}
     this.names = null;
     this.pair = null;
+    this.seriesResult = null; // 組の結果(サーバーの result)
+    this.liveAvailable = false; // ライブの試合があり、そこへ戻れる
+    this.liveExtra = null; // {phase, nextGameAt}
     this.connection = null; // 'live' | 'reconnecting' | 'waiting' | 'ended' | null
     this.timer = null;
     this.anim = null;
@@ -59,7 +64,7 @@ export class Player {
   refreshLive() {
     const s = this.sceneFor(this.index);
     this.scene = s;
-    panel.updateLive(s, Date.now(), this.mode === 'live' ? this.connection : null);
+    panel.updateLive(s, Date.now(), this.mode === 'live' ? this.connection : null, this.liveExtra);
     const wait = s.live && s.live.status !== 'finished';
     for (const side of ['red', 'blue']) {
       const on = !!(wait && !s.live.submitted[side]);
@@ -74,7 +79,7 @@ export class Player {
 
   sceneFor(k) {
     const liveHere = this.mode === 'live' && this.live && k === this.last ? this.live : null;
-    return buildScene(this.rec, k, { live: liveHere, pair: this.pair, names: this.names });
+    return buildScene(this.rec, k, { live: liveHere, pair: this.pair, names: this.names, seriesResult: this.seriesResult });
   }
 
   /** 位置 k を表示する。opts.animate: 動きを付ける(1つ先へ進むときだけ意味がある)。 */
@@ -98,7 +103,7 @@ export class Player {
     mountBoard(this.svg, tree);
     if (animate) this.anim = animateBoard(this.svg, { speed: this.speed });
     panel.updateHeader(s);
-    panel.updateLive(s, Date.now(), this.mode === 'live' ? this.connection : null);
+    panel.updateLive(s, Date.now(), this.mode === 'live' ? this.connection : null, this.liveExtra);
     panel.updateMoves(s);
     panel.updateComments(s);
     panel.updateResult(s);
@@ -119,7 +124,7 @@ export class Player {
 
   tick() {
     // ライブの残り時間だけを描き直す
-    if (this.scene) panel.updateLive(this.scene, Date.now(), this.mode === 'live' ? this.connection : null);
+    if (this.scene) panel.updateLive(this.scene, Date.now(), this.mode === 'live' ? this.connection : null, this.liveExtra);
   }
 
   step(d) {
@@ -142,8 +147,9 @@ export class Player {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       if (!this.playing) return;
-      if (this.index >= this.last) { this.pause(); return; }
+      if (this.index >= this.last) { this.pause(); if (this.onEnded) this.onEnded(this); return; }
       this.go(this.index + 1, { animate: true });
+      if (!this.playing && this.index >= this.last && this.onEnded) { this.onEnded(this); return; }
       if (this.playing) this.schedule(STEP_MS / this.speed);
     }, ms);
   }
@@ -172,6 +178,7 @@ export class Player {
   }
 
   toLive() {
+    if (this.onLive) { this.onLive(this); return; }
     if (this.mode !== 'live') return;
     this.pause();
     this.follow = true;

@@ -58,7 +58,7 @@ export function updateHeader(s) {
 }
 
 /** ライブの状態(提出したか・残り時間)。now は ms。 */
-export function updateLive(s, now, connection) {
+export function updateLive(s, now, connection, extra) {
   const bar = $('livebar');
   const sr = $('state-red'), sb = $('state-blue');
   sr.textContent = ''; sb.textContent = '';
@@ -73,6 +73,10 @@ export function updateLive(s, now, connection) {
   if (connection === 'reconnecting') text = '再接続中…';
   else if (connection === 'waiting' || (s.live && s.live.status === 'waiting')) text = 'ライブ: 対戦相手を待っています';
   else if (connection === 'ended') text = '終局しました';
+  else if (extra && extra.phase === 'between_games') {
+    text = `ライブ: ${s.pair ? s.pair.index : 1}試合目が終わりました。次の試合を待っています`;
+    if (extra.nextGameAt) text += ` ・ 残り ${Math.max(0, Math.ceil((extra.nextGameAt - now) / 1000))} 秒`;
+  }
   else if (s.live) {
     text = `ライブ: ラウンド ${Math.min(s.round + 1, s.maxRounds)} を考え中`;
     if (s.live.deadlineAt) {
@@ -109,9 +113,9 @@ export function updateMoves(s) {
     const t = el('span', null, m.text);
     body.appendChild(t);
     if (m.change) body.appendChild(el('span', 'mono', ' ' + m.change));
-    if (m.rejected.length) {
-      const why = m.rejected.map((c) => REJECT_JA[c] || c).join('・');
-      body.appendChild(el('span', 'x warn', `断られた手 ${m.rejected.length} 回(${why})`));
+    if (m.rejectedCount) {
+      const why = [...new Set(m.rejected.map((c) => REJECT_JA[c] || c))].join('・');
+      body.appendChild(el('span', 'x warn', `断られた手 ${m.rejectedCount} 回${why ? `(${why})` : ''}`));
     }
     if (m.status === 'timeout') body.appendChild(el('span', 'x warn', '期限までに手が出なかった'));
     row.appendChild(body);
@@ -169,8 +173,8 @@ export function updatePair(s, linkFor) {
     const tb = el('tbody');
     for (const g of p.games) {
       const tr = el('tr');
-      const redName = g.index === 1 ? p.a : p.b;
-      const blueName = g.index === 1 ? p.b : p.a;
+      const redName = g.redName || (g.index === 1 ? p.a : p.b);
+      const blueName = g.blueName || (g.index === 1 ? p.b : p.a);
       const first = el('td', g.index === p.index ? 'cur' : null);
       const href = g.index !== p.index && linkFor ? linkFor(g) : null;
       if (href) { const a = el('a', null, `${g.index}試合目`); a.href = href; first.appendChild(a); }
@@ -178,21 +182,22 @@ export function updatePair(s, linkFor) {
       tr.appendChild(first);
       tr.appendChild(el('td', null, redName || '-'));
       tr.appendChild(el('td', null, blueName || '-'));
-      let res = g.status === 'playing' ? '対戦中' : g.status === 'waiting' ? '待ち' : '-';
+      let res = g.status === 'playing' ? '対戦中' : g.status === 'waiting' ? 'これから' : '-';
       if (g.result && g.result.score) {
         const w = g.result.winner;
         const wn = w === 'red' ? redName : w === 'blue' ? blueName : null;
         res = `${g.result.score.red} 対 ${g.result.score.blue}${wn ? `(${wn})` : '(引き分け)'}`;
       }
-      // この試合の結果は、表示中の位置が終局のときだけ出す(途中で先の結果を見せない)
+      // 先の結果は見せない: この試合の結果は表示中の位置が終局のときだけ、後の試合の結果は出さない
       if (g.index === p.index && !s.finished) res = s.live ? '対戦中' : '-';
+      if (g.index > p.index && g.result) res = '-';
       tr.appendChild(el('td', null, res));
       tb.appendChild(tr);
     }
     tbl.appendChild(tb);
     box.appendChild(tbl);
   }
-  if (p.result && (s.finished || p.index !== p.of)) {
+  if (p.result && s.finished && p.index === p.of) {
     const m = p.result.margin;
     const how = p.result.decidedBy === 'margin' && m !== null ? `(2試合の得点差 ${Math.abs(m)})`
       : p.result.decidedBy === 'games_won' ? '(得点差が同じで、勝った試合の数)'
