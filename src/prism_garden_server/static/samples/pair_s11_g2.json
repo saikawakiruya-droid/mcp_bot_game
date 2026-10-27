@@ -5,6 +5,7 @@
  "seed": 11,
  "max_rounds": 15,
  "timeout_forfeit": 3,
+ "share_comments": false,
  "players": {
   "red": "diff",
   "blue": "look"
@@ -288,6 +289,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 14,
@@ -536,6 +541,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 15,
@@ -800,6 +809,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 11,
@@ -1026,6 +1039,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 14,
@@ -1282,6 +1299,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 15,
@@ -1542,6 +1563,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 7,
@@ -1819,6 +1844,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 11,
@@ -2061,6 +2090,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 21,
@@ -2344,6 +2377,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 17,
@@ -2628,6 +2665,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 26,
@@ -2949,6 +2990,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 21,
@@ -3256,6 +3301,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 24,
@@ -3620,6 +3669,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 12,
@@ -3988,6 +4041,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 25,
@@ -4360,6 +4417,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 9,

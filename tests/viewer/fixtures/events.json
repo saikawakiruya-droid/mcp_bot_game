@@ -5,6 +5,7 @@
  "seed": 5,
  "max_rounds": 15,
  "timeout_forfeit": 3,
+ "share_comments": false,
  "players": {
   "red": "alpha",
   "blue": "beta <script>"
@@ -261,6 +262,10 @@
      }
     }
    ],
+   "rejected_count": {
+    "red": 1,
+    "blue": 0
+   },
    "comments": {
     "red": "<b>E4</b> & \"go\"",
     "blue": "同じマス?"
@@ -487,6 +492,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 15,
@@ -735,6 +744,10 @@
      }
     }
    ],
+   "rejected_count": {
+    "red": 1,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 15,
@@ -976,6 +989,10 @@
     }
    ],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 15,
@@ -1213,6 +1230,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 15,
@@ -1455,6 +1476,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 15,
@@ -1703,6 +1728,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 15,
@@ -1941,7 +1970,8 @@
  ],
  "forfeit": {
   "loser": "blue",
-  "reason": "timeout"
+  "reason": "timeout",
+  "round": 7
  },
  "finished": true,
  "result": {
@@ -1949,7 +1979,8 @@
   "decided_by": "forfeit",
   "forfeit": {
    "loser": "blue",
-   "reason": "timeout"
+   "reason": "timeout",
+   "round": 7
   },
   "score": {
    "red": 90,

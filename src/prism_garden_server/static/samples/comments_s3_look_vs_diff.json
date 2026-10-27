@@ -5,6 +5,7 @@
  "seed": 3,
  "max_rounds": 15,
  "timeout_forfeit": 3,
+ "share_comments": false,
  "players": {
   "red": "look",
   "blue": "diff"
@@ -244,6 +245,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "G2 に \\ を置く。この形なら +11 の見込み。",
     "blue": "C8 に \\ を置く。この形なら +11 の見込み。"
@@ -494,6 +499,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "F8 に / を置く。この形なら +15 の見込み。",
     "blue": "C2 に / を置く。この形なら +21 の見込み。"
@@ -722,6 +731,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "F5 に \\ を置く。この形なら +29 の見込み。",
     "blue": "G8 に \\ を置く。この形なら +23 の見込み。"
@@ -1017,6 +1030,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "G5 に / を置く。この形なら +29 の見込み。",
     "blue": "D5 に / を置く。この形なら +30 の見込み。"
@@ -1266,6 +1283,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "C2 を裏返す。この形なら +29 の見込み。",
     "blue": "G6 に / を置く。この形なら +19 の見込み。"
@@ -1558,6 +1579,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "C9 に \\ を置く。この形なら +30 の見込み。",
     "blue": "C6 に / を置く。この形なら +25 の見込み。"
@@ -1868,6 +1893,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "C8 を裏返す。この形なら +15 の見込み。",
     "blue": "D9 に \\ を置く。この形なら +28 の見込み。"
@@ -2164,6 +2193,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "C4 に \\ を置く。この形なら +18 の見込み。",
     "blue": "C5 に / を置く。この形なら +9 の見込み。"
@@ -2478,6 +2511,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "E6 に / を置く。この形なら +29 の見込み。",
     "blue": "C8 を裏返す。この形なら +30 の見込み。"
@@ -2788,6 +2825,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "D9 を裏返す。この形なら +37 の見込み。",
     "blue": "E9 に / を置く。この形なら +31 の見込み。"
@@ -3139,6 +3180,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "H4 に \\ を置く。この形なら +38 の見込み。",
     "blue": "C9 を裏返す。相手の光を少しでも削りたい。"
@@ -3469,6 +3514,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "C8 を裏返す。この形なら +31 の見込み。",
     "blue": "D9 を裏返す。この形なら +29 の見込み。"
@@ -3834,6 +3883,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "E6 を裏返す。この形なら +38 の見込み。",
     "blue": "E4 に \\ を置く。この形なら +26 の見込み。"
@@ -4195,6 +4248,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "G5 を裏返す。この形なら +36 の見込み。",
     "blue": "C8 を裏返す。相手の光を少しでも削りたい。"
@@ -4528,6 +4585,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {
     "red": "G2 を裏返す。この形なら +25 の見込み。",
     "blue": "C2 を裏返す。この形なら +26 の見込み。"

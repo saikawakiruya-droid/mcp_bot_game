@@ -5,6 +5,7 @@
  "seed": 9,
  "max_rounds": 15,
  "timeout_forfeit": 3,
+ "share_comments": false,
  "players": {
   "red": "quitter",
   "blue": "stayer"
@@ -238,6 +239,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 0,
@@ -456,6 +461,10 @@
    },
    "events": [],
    "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
    "comments": {},
    "gained": {
     "red": 0,
@@ -661,7 +670,17 @@
  ],
  "forfeit": {
   "loser": "red",
-  "reason": "resigned"
+  "reason": "resigned",
+  "round": 3,
+  "unresolved_round": {
+   "moves": {},
+   "rejected": [],
+   "rejected_count": {
+    "red": 0,
+    "blue": 0
+   },
+   "comments": {}
+  }
  },
  "finished": true,
  "result": {
@@ -669,7 +688,17 @@
   "decided_by": "forfeit",
   "forfeit": {
    "loser": "red",
-   "reason": "resigned"
+   "reason": "resigned",
+   "round": 3,
+   "unresolved_round": {
+    "moves": {},
+    "rejected": [],
+    "rejected_count": {
+     "red": 0,
+     "blue": 0
+    },
+    "comments": {}
+   }
   },
   "score": {
    "red": 0,
