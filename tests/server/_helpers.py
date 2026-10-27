@@ -107,8 +107,8 @@ class LiveServer:
         self.cfg = fast_config(port=self.port, **cfg_kw)
         self.app = create_app(self.cfg, check_workers=False)
         self.arena = self.app.arena
-        config = uvicorn.Config(self.app, host="127.0.0.1", port=self.port, log_level="warning",
-                                lifespan="on", access_log=True)
+        config = uvicorn.Config(self.app, host="127.0.0.1", port=self.port, log_level="debug",
+                                lifespan="on", access_log=True, log_config=None)
         self.server = uvicorn.Server(config)
         self.thread = threading.Thread(target=self.server.run, daemon=True)
 
@@ -131,13 +131,23 @@ class LiveServer:
 
 
 class LogCapture(logging.Handler):
-    """すべてのロガーの出力を集める(token が出ていないかを調べる)。"""
+    """サーバー側のすべてのロガーの出力を DEBUG から集める(token が出ていないかを調べる)。
+
+    試験の中の MCP クライアント(同じプロセスで動く)は、DEBUG で送る要求をそのままログに出すので除く。
+    これは利用者の手元のクライアントのログで、サーバーのログではない。
+    """
+
+    CLIENT_PREFIXES = ("mcp.client", "httpx", "httpcore", "httpx2")
 
     def __init__(self):
         super().__init__(level=logging.DEBUG)
         self.lines = []
+        self.names = set()
 
     def emit(self, record):
+        if record.name.startswith(self.CLIENT_PREFIXES):
+            return
+        self.names.add(record.name)
         try:
             self.lines.append(record.getMessage())
         except Exception:
