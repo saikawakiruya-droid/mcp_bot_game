@@ -213,8 +213,8 @@ class Match:
         self.history.append(rec)
         self._pending, self._comments, self._rejected = {}, {}, []
         self._rejected_count = {"red": 0, "blue": 0}
-        # 期限切れが続いた場合の不戦敗
-        if self.timeout_forfeit is not None and not self.finished:
+        # 期限切れが続いた場合の不戦敗(最終ラウンドで3回目に達した場合も、得点より優先して不戦敗)
+        if self.timeout_forfeit is not None and self._forfeit is None:
             out = [c for c in COLORS if self._timeouts[c] >= self.timeout_forfeit]
             if len(out) == 1:
                 self._forfeit = {"loser": out[0], "reason": "timeout"}

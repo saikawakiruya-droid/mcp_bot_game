@@ -91,6 +91,33 @@ class TestStaleTimers(unittest.TestCase):
         self.assertEqual(m2.result()["winner"], "red")
 
 
+class TestTimeoutOnLastRounds(unittest.TestCase):
+    """軽微-1: 最終ラウンドを含む3回連続の期限切れも不戦敗(rules.md 9節)。"""
+
+    def test_timeouts_ending_on_last_round(self):
+        m = Match(7, rounds=5)
+        for r in range(5):
+            m.submit("red", "pass")
+            if r < 2:
+                m.submit("blue", "pass")
+            else:
+                m.resolve_round(expected_round=r + 1)
+        res = m.result()
+        self.assertEqual((res["winner"], res["decided_by"]), ("red", "forfeit"))
+        self.assertEqual(res["rounds_played"], 5)
+        self.assertEqual(verify_record(json.loads(json.dumps(m.to_record()))), [])
+
+    def test_two_timeouts_at_end_is_not_forfeit(self):
+        m = Match(7, rounds=5)
+        for r in range(5):
+            m.submit("red", "pass")
+            if r < 3:
+                m.submit("blue", "pass")
+            else:
+                m.resolve_round(expected_round=r + 1)
+        self.assertNotEqual(m.result()["decided_by"], "forfeit")
+
+
 class TestComments(unittest.TestCase):
     """中-4: 相手の一言は、既定では相手の観測に入れない(観戦と記録だけ)。"""
 
