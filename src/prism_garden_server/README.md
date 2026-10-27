@@ -32,7 +32,7 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 
 | ツール | 注釈 | 内容 |
 |---|---|---|
-| `get_rules` | 読み取り | ルールの要約、手の形、進め方、ボットの強さ、持ち時間 |
+| `get_rules(match_id?, player_token?)` | 読み取り | ルールの要約、補足、手の形、進め方、ボットの強さ、持ち時間。試合を渡すと、その試合の設定(ラウンド数)を入れた要約(エンジンの `rules_summary()`)を返す。作成・参加の応答にも `rules` として入る |
 | `create_practice_match(bot, pair, rounds, player_name)` | 書き込み | 練習用ボットとの試合。`bot` は `random`・`greedy`(easy)・`diff`(medium)・`look`(hard、既定)・`look20`(hardest)。すぐに始まり、作った側が1試合目の赤 |
 | `create_match(pair, rounds, player_name)` | 書き込み | 対人戦。`match_id` と `invite_code` を相手に渡す |
 | `join_match(match_id, invite_code, player_name)` | 書き込み | 対人戦の2つ目の席。招待コードは1回きり。自分の token を渡すと断る |
@@ -58,14 +58,15 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 
 終局後は `match_result`(`winner_player` は席の番号。作った側が 0)に加えて、`you_are_player` と `your_result`(`win`・`loss`・`draw`)が入る。`preview` の応答にも `seconds_left_this_round` が入る。
 
-`get_state`・`wait_for_update` の観測は、エンジンの `Match.observation()` に上の項目を足したもの(盤・光・光の経路・鏡・合法手・直前のラウンド・履歴など)。相手の一言(comment)は相手の観測には出さない(LLM 同士の指示の注入を避ける。観戦と記録にだけ出す)。
+観測にはエンジンの `timeouts_in_a_row`(自分と相手の期限切れの連続回数)と `forfeit_after_timeouts_in_a_row` も入る。`get_state`・`wait_for_update` の観測は、エンジンの `Match.observation()` に上の項目を足したもの(盤・光・光の経路・鏡・合法手・直前のラウンド・履歴など)。相手の一言(comment)は相手の観測には出さない(LLM 同士の指示の注入を避ける。観戦と記録にだけ出す)。
 
 ### 2試合1組の進み方
 
 1. 1試合目が終わると `phase` が `between_games`、`next_action` が `next_game` になる
 2. 両者が `next_game` を呼ぶと2試合目が始まる(ボットはいつでも準備済み)。呼ばれなくても、持ち時間(既定 90 秒)が過ぎると始まる
 3. 2試合目は同じ盤で色が入れ替わる。組の勝敗はエンジンの `pair_result`(得点差の和 → 勝った試合の数 → 引き分け)
-4. 1試合目が不戦敗(期限切れが3回続く・投了)で終わったら、2試合目は行わず、組もその側の負け
+4. 1試合目が期限切れの不戦敗で終わっても2試合目を行い、組の勝敗はエンジンの `pair_result` で決める(不戦敗の試合の数が多い側の負け。両者同時の不戦敗は両者に1つ。同じ数なら引き分け)
+5. 投了(`resign`)は組全体の投了で、その時点で組の負けになる(2試合目は行わない)
 
 ## 識別と安全
 
@@ -159,7 +160,10 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 
 - すべて1つの asyncio のループで動く。状態を変える処理は同期で、途中に await を挟まないので、試合ごとの排他はループそのものが受け持つ(エンジンはスレッドに対して安全ではない)
 - 待ち(`wait_for_update` と SSE)は、変化のたびに set して取り替える `asyncio.Event` を先に取ってから条件を見るので、起床を取りこぼさない。見回りのタスクが止まっていても、1秒ごとに見直す
-- 期限切れの解決は、見回りの中で「今のラウンドの期限」を毎回計算し直して行う。遅れて届くタイマーを使わないので、別のラウンドを解決することはない
+- 期限切れの解決は、見回りの中で「今のラウンドの期限」を毎回計算し直し、エンジンの `resolve_round(expected_round=期限を仕掛けたラウンド)` で行う。ラウンドがもう解決済みなら、エンジンは何もしないので、遅れた解決が別のラウンドに効くことはない(そのときは今のラウンドの期限を数え直す)
+- 投了はエンジンの `forfeit()` を使う(終わった試合では何もせず False を返す)
+- 相手の一言は相手の観測に入れない(エンジンの `share_comments=False` のまま)。観戦と記録にだけ出る
+- 解決したラウンドには、`annotate_round()` で所要秒数(`seconds`)・各側が出すまでの秒数(`submitted_after`)・解決の時刻(`resolved_at`)を足す。記録の各ラウンドの `meta` に入り、`verify_record` の照合の対象外
 - エンジンの観測・記録の dict は、JSON を通してコピーしてから加工する
 - 応答は SDK 標準の SSE のまま(`json_response=False`)。長い待ちの間も ping が流れる(実機確認 `docs/research/2026-10-26_mcp_live_check.md`)
 

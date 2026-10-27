@@ -57,6 +57,32 @@ class GamesTest(unittest.IsolatedAsyncioTestCase):
         self.assertLess(len(INSTRUCTIONS + FLOW), 1500)
         self.assertTrue((INSTRUCTIONS + FLOW).isascii())
 
+    async def test_rules_follow_the_match_settings(self):
+        async with Client(self.mcp) as c:
+            r = await call(c, "create_practice_match", rounds=4)
+            self.assertIn("4 rounds", r["rules"])
+            self.assertIn("3 rounds in a row", r["rules"])
+            g = await call(c, "get_rules", match_id=r["match_id"], player_token=r["player_token"])
+            self.assertIn("4 rounds", g["rules"])
+            generic = await call(c, "get_rules")
+            self.assertIn("3 rounds in a row", generic["rules"])
+            st = r["state"]
+            self.assertEqual(st["timeouts_in_a_row"], {"you": 0, "opponent": 0})
+            self.assertEqual(st["forfeit_after_timeouts_in_a_row"], 3)
+
+    async def test_round_meta_has_seconds(self):
+        async with Client(self.mcp) as c:
+            r = await call(c, "create_practice_match", rounds=2)
+            await play_until_done(c, r["match_id"], r["player_token"], r["state"])
+        s = self.arena.series[r["match_id"]]
+        rec = self.arena.series_record(s)
+        for h in rec["games"][0]["rounds"]:
+            self.assertIn("seconds", h["meta"])
+            self.assertIn("red", h["meta"]["submitted_after"])
+            self.assertIn("blue", h["meta"]["submitted_after"])
+        from prism_garden import verify_record
+        self.assertEqual(verify_record(rec["games"][0]), [])
+
     async def test_practice_single_game_completes(self):
         async with Client(self.mcp) as c:
             r = await call(c, "create_practice_match", bot="look", rounds=5, player_name="tester")

@@ -85,6 +85,8 @@ class Series:
     round_opened_at: float = 0.0
     phase_deadline: float = 0.0
     bot_due: float | None = None
+    deadline_round: int = 0
+    submitted_after: dict = field(default_factory=dict)
     version: int = 0
     result: dict | None = None
     end_reason: str | None = None
@@ -183,6 +185,7 @@ class Arena:
                     if pl.kind == "bot" and not g.has_submitted(color):
                         mv = pl.bot.choose(g, color)
                         res = g.submit(color, mv)
+                        s.submitted_after[color] = round(now - s.round_opened_at, 2)
                         if not res["ok"]:  # 起きないはず
                             log.error("bot made an illegal move in %s: %s", s.match_id, res["error"])
                             continue
@@ -192,7 +195,14 @@ class Arena:
                             return
             # 持ち時間切れ: 出していない側を pass(timeout)として解決する
             if s.phase == "playing" and now >= s.round_opened_at + self.cfg.move_deadline:
-                g.resolve_round()
+                rec = g.resolve_round(expected_round=s.deadline_round)
+                if rec is None:
+                    # 期限を仕掛けたラウンドは解決済み(起きないはず)。今のラウンドの期限を数え直す
+                    log.warning("match %s game %d: stale deadline for round %d ignored",
+                                s.match_id, s.game_no, s.deadline_round)
+                    if not g.finished:
+                        self._open_round(s, now)
+                    return
                 log.info("match %s game %d: round deadline passed", s.match_id, s.game_no)
                 self._after_resolve(s, now)
         elif s.phase == "between_games":
@@ -363,6 +373,8 @@ class Arena:
 
     def _open_round(self, s: Series, now: float) -> None:
         s.round_opened_at = now
+        s.deadline_round = s.game.round   # 期限の解決は、このラウンドにだけ効く
+        s.submitted_after = {}
         if any(pl.kind == "bot" for pl in s.players):
             s.bot_due = now + self.rng.uniform(self.cfg.bot_delay_min, self.cfg.bot_delay_max)
         else:
@@ -370,12 +382,19 @@ class Arena:
 
     def _after_resolve(self, s: Series, now: float) -> None:
         g = s.game
+        # 観戦の「考えた時間」用に、ラウンドの所要秒数を記録に足す(照合の対象外の meta)
+        if g.history:
+            try:
+                g.annotate_round(len(g.history), seconds=round(now - s.round_opened_at, 2),
+                                 submitted_after=dict(s.submitted_after), resolved_at=_iso(time.time()))
+            except Exception:
+                log.exception("annotate_round failed")
         self._bump(s)
         if not g.finished:
             self._open_round(s, now)
             return
         r = g.result()
-        if s.pair and s.game_no == 1 and r["decided_by"] != "forfeit":
+        if s.pair and s.game_no == 1 and not (r["decided_by"] == "forfeit" and r["forfeit"]["reason"] == "resigned"):
             s.phase = "between_games"
             s.phase_deadline = now + self.cfg.move_deadline
             s.bot_due = None
@@ -396,19 +415,21 @@ class Arena:
         if resigned is not None:
             winner = 1 - resigned
             out.update(winner_player=winner, decided_by="forfeit", reason="resigned")
-        elif any(x["result"] and x["result"]["decided_by"] == "forfeit" for x in games):
-            fx = next(x for x in games if x["result"] and x["result"]["decided_by"] == "forfeit")
-            loser_color = fx["result"]["forfeit"]["loser"]
-            if loser_color is None:
-                out.update(winner_player=None, decided_by="forfeit", reason=fx["result"]["forfeit"]["reason"])
-            else:
-                loser = s.player_of(loser_color, fx["game"])
-                out.update(winner_player=1 - loser, decided_by="forfeit", reason=fx["result"]["forfeit"]["reason"])
         elif s.pair and len(s.games) == 2 and all(g.finished for g in s.games):
+            # 組の勝敗はエンジンの pair_result(不戦敗の数 → 得点差 → 勝った試合の数)
             pr = pair_result(s.games[0].result(), s.games[1].result())
             w = {"A": 0, "B": 1}.get(pr["winner"])
             out.update(winner_player=w, decided_by=pr["decided_by"], margin_player0=pr["margin_a"],
                        games_won={"player0": pr["games_won"]["A"], "player1": pr["games_won"]["B"]})
+            if pr["decided_by"] == "forfeit":
+                out["reason"] = "forfeits"
+        elif not s.pair and s.games and s.games[0].finished and s.games[0].result()["decided_by"] == "forfeit":
+            fo = s.games[0].result()["forfeit"]
+            loser_color = fo["loser"]
+            if loser_color is None:
+                out.update(winner_player=None, decided_by="forfeit", reason=fo["reason"])
+            else:
+                out.update(winner_player=1 - s.player_of(loser_color, 1), decided_by="forfeit", reason=fo["reason"])
         elif len(s.games) == 1 and s.games[0].finished and not s.pair:
             r = s.games[0].result()
             w = None if r["winner"] == "draw" else s.player_of(r["winner"], 1)
@@ -473,6 +494,7 @@ class Arena:
         if not res["ok"]:
             return self._err(s, p, res["error"]["code"], res["error"]["message"], retry=True)
         pl.accepted[(s.game_no, round_no)] = {"key": move_key, "move": res["accepted"]}
+        s.submitted_after[color] = round(now - s.round_opened_at, 2)
         s.last_activity = now
         out = {"ok": True, "game_number": s.game_no, "round": round_no, "accepted": res["accepted"],
                "round_resolved_now": bool(res.get("resolved"))}
@@ -523,8 +545,8 @@ class Arena:
         if not s.active:
             out = {"ok": False, "error": {"code": "match_finished", "message": "the match is already over"}}
         else:
-            if s.phase == "playing":
-                s.game.forfeit(s.color_of(p), "resigned")
+            if s.phase == "playing" and not s.game.forfeit(s.color_of(p), "resigned"):
+                log.info("match %s: resign arrived after the game ended", s.match_id)
             self._end_series(s, "resigned", now, save=True, resigned=p)
             out = {"ok": True}
         out.update(self._progress_fields(s, p))
@@ -605,6 +627,11 @@ class Arena:
         out["spectate_id"] = s.spectate_id
         out["watch_url"] = self.watch_url(s)
         return out
+
+    def rules_for(self, s: Series) -> str:
+        """この試合の設定(ラウンド数・不戦敗)を入れたルールの要約。"""
+        g = s.game or Match(s.seed, rounds=s.rounds, timeout_forfeit=3)
+        return g.rules_summary()
 
     def watch_url(self, s: Series) -> str:
         return "%s/watch/%s" % (self.cfg.effective_public_url(), s.spectate_id)

@@ -12,7 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from prism_garden import RULES_SUMMARY
+from prism_garden import RULES_SUMMARY, Match
 
 from .arena import Arena, ArenaError
 
@@ -93,7 +93,10 @@ def _move(action: str, cell: str | None, mirror: str | None) -> dict:
 
 
 def build_mcp(arena: Arena) -> MCPServer:
-    rules = RULES_SUMMARY.format(rounds="max_rounds (set per match; see the state)")
+    # 試合に依らない要約: ラウンド数は試合ごとなので言葉で書き、不戦敗の文はエンジンの rules_summary() から取る
+    _sample = Match(0, rounds=arena.cfg.max_rounds, timeout_forfeit=3)
+    forfeit_sentence = _sample.rules_summary()[len(RULES_SUMMARY.format(rounds=_sample.max_rounds)):]
+    rules = RULES_SUMMARY.format(rounds="max_rounds (set per match; see the state)") + forfeit_sentence
     mcp = MCPServer(
         name="prism-garden",
         title="Prism Garden",
@@ -107,10 +110,23 @@ def build_mcp(arena: Arena) -> MCPServer:
             raise ToolError(str(e)) from None
 
     @mcp.tool(title="Rules and how to play", annotations=READ_ONLY)
-    async def get_rules() -> dict:
-        """Return the Prism Garden rules, the move format and the call flow. Read this first if unsure."""
+    async def get_rules(
+        match_id: Annotated[str | None, Field(default=None, min_length=8, max_length=32,
+                                              pattern=r"^[A-Za-z0-9_-]+$",
+                                              description="Optional: your match_id, to get the rules with this "
+                                                          "match's exact settings.")] = None,
+        player_token: Annotated[str | None, Field(default=None, min_length=16, max_length=64,
+                                                  pattern=r"^[A-Za-z0-9_-]+$",
+                                                  description="Optional: your player_token (with match_id).")] = None,
+    ) -> dict:
+        """Return the Prism Garden rules, the move format and the call flow. Read this first if unsure.
+        With match_id and player_token, the rules text uses that match's exact settings (number of rounds)."""
+        text = rules
+        if match_id is not None and player_token is not None:
+            s, _p = auth(match_id, player_token)
+            text = arena.rules_for(s)
         return {
-            "rules": rules,
+            "rules": text,
             "flow": FLOW,
             "notes": EXTRA_NOTES,
             "move_format": {"place": {"action": "place", "cell": "E5", "mirror": "slash or backslash"},
@@ -146,7 +162,8 @@ def build_mcp(arena: Arena) -> MCPServer:
             raise ToolError(str(e)) from None
         s, p = arena.auth(r["match_id"], r["player_token"])
         out = {"match_id": r["match_id"], "player_token": r["player_token"],
-               "note": "Keep player_token secret; pass it with match_id to every call."}
+               "note": "Keep player_token secret; pass it with match_id to every call.",
+               "rules": arena.rules_for(s)}
         out["state"] = arena.state(s, p)
         return out
 
@@ -169,6 +186,7 @@ def build_mcp(arena: Arena) -> MCPServer:
         s, p = arena.auth(r["match_id"], r["player_token"])
         return {"match_id": r["match_id"], "invite_code": r["invite_code"], "player_token": r["player_token"],
                 "note": "Give match_id and invite_code to your opponent. Never share player_token.",
+                "rules": arena.rules_for(s),
                 "state": arena.state(s, p)}
 
     @mcp.tool(title="Join a match with an invite code",
@@ -193,6 +211,7 @@ def build_mcp(arena: Arena) -> MCPServer:
         s, p = arena.auth(r["match_id"], r["player_token"])
         return {"match_id": r["match_id"], "player_token": r["player_token"],
                 "note": "Keep player_token secret; pass it with match_id to every call.",
+                "rules": arena.rules_for(s),
                 "state": arena.state(s, p)}
 
     @mcp.tool(title="Get the current state", annotations=READ_ONLY)

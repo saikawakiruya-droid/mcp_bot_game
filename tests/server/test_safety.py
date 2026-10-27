@@ -285,6 +285,97 @@ class LimitsTest(unittest.TestCase):
         self.assertEqual(len(s.game.history), 2)
         self.assertEqual(s.game.history[-1]["status"], {"red": "timeout", "blue": "timeout"})
 
+    def test_stale_deadline_does_not_resolve_another_round(self):
+        """遅れて届いた期限切れの解決(前のラウンドを狙ったもの)は、今のラウンドに効かない(エンジンの expected_round)。"""
+        clock = FakeClock()
+        arena = Arena(fast_config(move_deadline=90, bot_delay_max=1), clock=clock)
+        r = arena.create_pvp("1.1.1.1")
+        j = arena.join("2.2.2.2", r["match_id"], r["invite_code"])
+        s, pa = arena.auth(r["match_id"], r["player_token"])
+        _, pb = arena.auth(r["match_id"], j["player_token"])
+        arena.submit(s, pa, 1, {"action": "pass"})
+        arena.submit(s, pb, 1, {"action": "pass"})
+        self.assertEqual(s.deadline_round, 2)
+        # 1ラウンド目に仕掛けた期限が、2ラウンド目の途中に遅れて届いた場面を作る
+        s.deadline_round = 1
+        s.round_opened_at = clock.t - 100
+        arena.tick()
+        self.assertEqual(len(s.game.history), 1)       # 2ラウンド目は解決されない
+        self.assertEqual(s.deadline_round, 2)           # 今のラウンドの期限を数え直した
+        self.assertEqual(s.round_opened_at, clock.t)
+        self.assertIsNone(s.game.resolve_round(expected_round=1))
+        clock.t += 91
+        arena.tick()
+        self.assertEqual(len(s.game.history), 2)
+
+    def _run_rounds(self, arena, clock, s, mover, n):
+        """mover の席だけが手を出し、もう一方は期限切れにするラウンドを n 回。"""
+        for _ in range(n):
+            if s.phase != "playing":
+                return
+            arena.submit(s, mover, s.game.round, {"action": "pass"})
+            clock.t += 91
+            arena.tick()
+
+    def test_pair_forfeit_counts(self):
+        """組の中の不戦敗: 1試合目が期限切れの不戦敗でも2試合目を行い、不戦敗の数で組の勝敗を決める。"""
+        clock = FakeClock()
+        arena = Arena(fast_config(move_deadline=90, bot_delay_max=1), clock=clock)
+        r = arena.create_pvp("1.1.1.1", pair=True, rounds=4)
+        j = arena.join("2.2.2.2", r["match_id"], r["invite_code"])
+        s, pa = arena.auth(r["match_id"], r["player_token"])
+        _, pb = arena.auth(r["match_id"], j["player_token"])
+        self._run_rounds(arena, clock, s, pb, 3)      # 1試合目: A(赤)が3回続けて出さない
+        self.assertEqual(s.games[0].result()["forfeit"]["loser"], "red")
+        self.assertEqual(s.phase, "between_games")    # 組は続く
+        arena.next_game(s, pa)
+        arena.next_game(s, pb)
+        self.assertEqual(s.game_no, 2)
+        self._run_rounds(arena, clock, s, pa, 3)      # 2試合目: B(赤)が3回続けて出さない
+        self.assertEqual(s.phase, "finished")
+        self.assertEqual(s.result["decided_by"], "forfeit")
+        self.assertIsNone(s.result["winner_player"])  # 1対1で組の引き分け
+        self.assertEqual(s.result["winner"], "draw")
+        self.assertEqual(arena.state(s, pa)["your_result"], "draw")
+
+    def test_pair_forfeit_in_game_one_only_loses_the_pair(self):
+        clock = FakeClock()
+        arena = Arena(fast_config(move_deadline=90, bot_delay_max=1), clock=clock)
+        r = arena.create_practice("1.1.1.1", bot="random", pair=True, rounds=3)
+        s, p = arena.auth(r["match_id"], r["player_token"])
+        for _ in range(3):   # 人は出さず、ボットだけが出す
+            clock.t += 2
+            arena.tick()
+            clock.t += 90
+            arena.tick()
+        self.assertEqual(s.phase, "between_games")
+        self.assertEqual(arena.state(s, p)["timeouts_in_a_row"]["you"], 3)
+        arena.next_game(s, p)
+        while s.phase == "playing":
+            clock.t += 2
+            arena.tick()
+            if s.phase == "playing" and not s.game.has_submitted(s.color_of(p)):
+                arena.submit(s, p, s.game.round, {"action": "pass"})
+            arena.tick()
+        self.assertEqual(s.result["decided_by"], "forfeit")
+        self.assertEqual(s.result["winner"], "bot:random")
+        self.assertEqual(arena.state(s, p)["your_result"], "loss")
+        rec = arena.series_record(s)
+        self.assertEqual(rec["games"][0]["forfeit"]["round"], 3)
+
+    def test_resign_in_pair_ends_the_pair(self):
+        clock = FakeClock()
+        arena = Arena(fast_config(bot_delay_max=1), clock=clock)
+        r = arena.create_practice("1.1.1.1", pair=True, rounds=3)
+        s, p = arena.auth(r["match_id"], r["player_token"])
+        arena.resign(s, p)
+        self.assertEqual(s.phase, "finished")
+        self.assertEqual(s.game_no, 1)
+        self.assertEqual(s.result["reason"], "resigned")
+        self.assertEqual(s.result["winner_player"], 1)
+        again = arena.resign(s, p)
+        self.assertFalse(again["ok"])
+
 
 class SecretsTest(unittest.IsolatedAsyncioTestCase):
     async def test_tokens_never_in_logs_records_or_spectator(self):
