@@ -1,0 +1,65 @@
+# Fly.io config for the Prism Garden MCP server: ONE machine, always on.
+# Status: written but NOT deployed or validated with flyctl. See docs/guide/03_operate.md.
+#
+# Replace every REPLACE-ME-prism-garden below with your Fly app name (it becomes
+# REPLACE-ME-prism-garden.fly.dev). Keep exactly one machine:
+#   fly deploy --ha=false      and check with   fly scale show / fly status
+
+app = "REPLACE-ME-prism-garden"
+primary_region = "nrt"            # Tokyo. Pick the region closest to your players.
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PRISM_HOST = "0.0.0.0"
+  PRISM_PORT = "8080"
+  # The public host name. Without it every request via *.fly.dev gets 421 (Host check).
+  PRISM_ALLOWED_HOSTS = "REPLACE-ME-prism-garden.fly.dev"
+  # Used for watch_url in tool responses.
+  PRISM_PUBLIC_URL = "https://REPLACE-ME-prism-garden.fly.dev"
+  # Real client IPs for the per-IP limits. Fly Proxy sends X-Forwarded-For.
+  # "*" makes uvicorn take the LEFTMOST X-Forwarded-For entry, which a client can forge
+  # (per-IP limits can then be bypassed; the global limits still hold). Without proxy
+  # headers, every player looks like the proxy and the per-IP limits act as global limits.
+  # Narrow this to the proxy's addresses once you have checked them (see the guide).
+  PRISM_PROXY_HEADERS = "true"
+  PRISM_FORWARDED_ALLOW_IPS = "*"
+  PRISM_RECORDS_DIR = "/data/records"
+  PRISM_LOG_LEVEL = "info"
+  # Optional limits (defaults shown in the guide), e.g.:
+  # PRISM_MOVE_DEADLINE = "90"
+  # PRISM_MAX_MATCHES = "50"
+  # PRISM_DENY_SAME_IP_JOIN = "false"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Matches live in memory: the machine must never be stopped or suspended by the proxy.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 200
+    hard_limit = 250
+
+# Keeps finished-match records across restarts and redeploys.
+# Create it first:  fly volumes create prism_records --size 1 --region nrt
+[[mounts]]
+  source = "prism_records"
+  destination = "/data"
+
+# TCP check: an HTTP check would reach the machine with an internal Host header,
+# which the server's Host allow-list rejects with 421.
+[checks]
+  [checks.alive]
+    type = "tcp"
+    port = 8080
+    grace_period = "15s"
+    interval = "30s"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
