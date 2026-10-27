@@ -45,11 +45,17 @@ class GamesTest(unittest.IsolatedAsyncioTestCase):
         destructive = {t.name for t in tools if t.annotations.destructive_hint}
         self.assertEqual(destructive, {"resign"})
 
-    async def test_rules_tool(self):
+    async def test_rules_tool_and_short_instructions(self):
+        from prism_garden_server.tools import FLOW, INSTRUCTIONS
         async with Client(self.mcp) as c:
             r = await call(c, "get_rules")
-        self.assertIn("15 rounds", r["rules"])
+        self.assertIn("max_rounds", r["rules"])
+        self.assertNotIn("15 rounds", r["rules"])  # 試合ごとにラウンド数が違う
         self.assertIn("wait_for_update", r["flow"])
+        self.assertTrue(any("counts once" in n for n in r["notes"]))
+        # 実機の Claude Code は約 2 KB で instructions を切ったので、十分に短く保つ
+        self.assertLess(len(INSTRUCTIONS + FLOW), 1500)
+        self.assertTrue((INSTRUCTIONS + FLOW).isascii())
 
     async def test_practice_single_game_completes(self):
         async with Client(self.mcp) as c:
@@ -156,6 +162,11 @@ class GamesTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(sub["last_resolved_round"], 1)
             self.assertEqual(sub["next_action"], "submit_move")
             self.assertEqual(sub["current_round"], 2)
+            # 決着したときは、次の手のための盤もそのまま返る
+            self.assertEqual(sub["state"]["current_round"], 2)
+            self.assertIn("board", sub["state"])
+            self.assertIn("legal_moves", sub["state"])
+            self.assertNotIn("round", sub["state"])  # current_round と重ならない
             t0 = time.monotonic()
             w = await call(c, "wait_for_update", match_id=mid, player_token=tok, known_round=0)
             self.assertLess(time.monotonic() - t0, 1.0)

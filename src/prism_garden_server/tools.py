@@ -40,6 +40,20 @@ MoveKey = Annotated[str | None, Field(default=None, min_length=1, max_length=64,
                                                   "same key is sent again, the earlier result is returned and "
                                                   "nothing changes.")]
 
+# サーバーの instructions はクライアントによって途中で切られる(実機で約 2 KB で切れた)ので短くし、
+# ルールの全文は get_rules で返す
+INSTRUCTIONS = (
+    "Prism Garden: a 2-player simultaneous-move game of mirrors and light on a 9x9 board. "
+    "Call get_rules first for the full rules. "
+)
+EXTRA_NOTES = [
+    "The number of rounds is chosen per match (1-15, default 15); see max_rounds and rounds_left in the state.",
+    "A cell lit several times by your own colour still counts once.",
+    "On the board diagram 'L' means a backslash mirror; the mirrors list spells it out.",
+    "legal_moves.count = 2 x len(place_cells) (two mirror types) + len(flip_cells) + 1 (pass).",
+    "Your opponent never sees your comment; spectators see it after the round is resolved.",
+]
+
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 
 FLOW = (
@@ -75,11 +89,11 @@ def _move(action: str, cell: str | None, mirror: str | None) -> dict:
 
 
 def build_mcp(arena: Arena) -> MCPServer:
-    rules = RULES_SUMMARY.format(rounds=arena.cfg.max_rounds)
+    rules = RULES_SUMMARY.format(rounds="max_rounds (set per match; see the state)")
     mcp = MCPServer(
         name="prism-garden",
         title="Prism Garden",
-        instructions=rules + " " + FLOW,
+        instructions=INSTRUCTIONS + FLOW,
     )
 
     def auth(match_id: str, player_token: str):
@@ -94,10 +108,11 @@ def build_mcp(arena: Arena) -> MCPServer:
         return {
             "rules": rules,
             "flow": FLOW,
+            "notes": EXTRA_NOTES,
             "move_format": {"place": {"action": "place", "cell": "E5", "mirror": "slash or backslash"},
                             "flip": {"action": "flip", "cell": "C3"}, "pass": {"action": "pass"}},
-            "practice_bots": {"random": "weakest", "greedy": "easy", "diff": "medium", "look": "hard (default)",
-                              "look20": "hardest"},
+            "practice_bots": {"random": "weakest", "greedy": "easy (alias 'easy')", "diff": "medium (alias 'medium')",
+                              "look": "hard (alias 'hard', default)", "look20": "hardest (alias 'hardest')"},
             "round_time_limit_seconds": arena.cfg.move_deadline,
             "max_wait_seconds": arena.cfg.wait_max,
             "two_game_match": "With pair=true the same board is played twice and colours swap; the winner is decided "
@@ -110,8 +125,9 @@ def build_mcp(arena: Arena) -> MCPServer:
     async def create_practice_match(
         ctx: Context,
         bot: Annotated[Literal["random", "greedy", "diff", "look", "look20", "easy", "medium", "hard", "hardest"],
-                       Field(description="Bot strength. random < greedy(easy) < diff(medium) < look(hard) "
-                                         "~ look20(hardest).")] = "look",
+                       Field(description="Bot strength, weakest to strongest: random < greedy < diff < look "
+                                         "<= look20. 'easy', 'medium', 'hard', 'hardest' are aliases of greedy, "
+                                         "diff, look, look20.")] = "look",
         pair: Annotated[bool, Field(description="true = 2-game match with colours swapped (the ranked format). "
                                                 "false = a single game.")] = False,
         rounds: Rounds = None,
@@ -219,7 +235,8 @@ def build_mcp(arena: Arena) -> MCPServer:
         """Submit your one move for the current round. Both players move at the same time; the round is
         resolved when both have moved or the time limit passes. An illegal move is rejected (ok=false) and you
         may submit again. Re-sending the same move for the same round (or the same move_key) is safe and changes
-        nothing. After ok=true, follow next_action (usually wait_for_update)."""
+        nothing. If the round was resolved by this move, the response includes round_result and the new full
+        state. After ok=true, follow next_action."""
         arena.ensure_ticker()
         s, p = auth(match_id, player_token)
         return arena.submit(s, p, round, _move(action, cell, mirror), comment=comment, move_key=move_key)

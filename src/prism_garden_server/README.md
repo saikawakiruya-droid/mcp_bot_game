@@ -28,7 +28,7 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 
 ## ツール
 
-すべてのツールに `title` と注釈(readOnly・destructive・idempotent・openWorld)を付けた。説明文は英語。
+すべてのツールに `title` と注釈(readOnly・destructive・idempotent・openWorld)を付けた。説明文は英語。サーバーの `instructions` は短く(約 1 KB)し、ルールの全文と補足(`notes`)は `get_rules` で返す(Claude Code の実機で、長い instructions が約 2 KB で切られたため)。
 
 | ツール | 注釈 | 内容 |
 |---|---|---|
@@ -54,7 +54,7 @@ prism-garden-server              # 127.0.0.1:8781 で待ち受ける
 | `next_game` | `next_game` を呼ぶ(2試合目は色が入れ替わる) |
 | `done` | 終わり。`match_result` を読む |
 
-`wait_for_update` の `status` は `new_result`・`your_move`・`next_game`・`match_over`・`still_waiting`(何も起きずに時間切れ。同じ引数で呼び直す)。相手が先に手を出していると、自分の `submit_move` でそのラウンドが決着し(`round_resolved_now: true`、`round_result`)、`next_action` は次のラウンドの `submit_move` になる。
+`wait_for_update` の `status` は `new_result`・`your_move`・`next_game`・`match_over`・`still_waiting`(何も起きずに時間切れ。同じ引数で呼び直す)。相手が先に手を出していると、自分の `submit_move` でそのラウンドが決着し(`round_resolved_now: true`、`round_result`)、`next_action` は次のラウンドの `submit_move` になる。ラウンドが決着した `submit_move` の応答と、2試合目を始めた `next_game` の応答には、新しい観測の全体が `state` に入る(`get_state` を呼び直さなくてよい)。
 
 `get_state`・`wait_for_update` の観測は、エンジンの `Match.observation()` に上の項目を足したもの(盤・光・光の経路・鏡・合法手・直前のラウンド・履歴など)。相手の一言(comment)は相手の観測には出さない(LLM 同士の指示の注入を避ける。観戦と記録にだけ出す)。
 

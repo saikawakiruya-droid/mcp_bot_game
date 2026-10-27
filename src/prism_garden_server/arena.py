@@ -21,7 +21,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 
-from prism_garden import BOT_NAMES, RULES_SUMMARY, Bot, Match, pair_result
+from prism_garden import BOT_NAMES, Bot, Match, pair_result
 
 from .config import ServerConfig
 
@@ -485,6 +485,9 @@ class Arena:
         else:
             self._bump(s)
         out.update(self._progress_fields(s, p))
+        if res.get("resolved"):
+            # 決着したら、次の手を考えるための盤もそのまま返す(get_state を呼び直さなくてよいように)
+            out["state"] = self.state(s, p)
         return out
 
     def _err(self, s: Series, p: int, code: str, message: str, retry: bool = False) -> dict:
@@ -510,6 +513,8 @@ class Arena:
         else:
             out = {"ok": False, "error": {"code": "no_next_game", "message": "there is no next game to start now"}}
         out.update(self._progress_fields(s, p))
+        if s.phase == "playing" and out["ok"]:
+            out["state"] = self.state(s, p)
         return out
 
     def resign(self, s: Series, p: int) -> dict:
@@ -560,7 +565,7 @@ class Arena:
                "next_action": na, "next_action_hint": hint}
         if s.phase == "playing":
             out["current_round"] = g.round
-            out["you_are"] = s.color_of(p)
+            out["you"] = s.color_of(p)
             out["seconds_left_this_round"] = round(max(0.0, s.round_opened_at + self.cfg.move_deadline - self.clock()), 1)
         elif s.phase == "between_games":
             out["seconds_left_to_start_next_game"] = round(max(0.0, s.phase_deadline - self.clock()), 1)
@@ -576,6 +581,7 @@ class Arena:
             color = s.color_of(p)
             out.update(json.loads(json.dumps(g.observation(color))))  # エンジンの dict を切り離す
             out["game_finished"] = out.pop("finished")
+            out.pop("round", None)  # current_round と重なるので消す(手番の外では current_round も出さない)
             # 相手の一言は相手に見せない(LLM 同士の指示の注入を防ぐ。観戦と記録にだけ出す)
             if isinstance(out.get("last_round"), dict):
                 out["last_round"].pop("opponent_comment", None)
