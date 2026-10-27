@@ -225,7 +225,7 @@ class Match:
                 self._forfeit = {"loser": out[0], "reason": "timeout", "round": rec["round"]}
             elif len(out) == 2:
                 self._forfeit = {"loser": None, "reason": "timeout", "round": rec["round"]}
-        return rec
+        return copy.deepcopy(rec)  # 返した dict を書き換えても試合の履歴は変わらない
 
     def forfeit(self, color: str, reason: str = "resigned") -> bool:
         """サーバーが不戦敗にする(切断・投了など)。
@@ -317,7 +317,7 @@ class Match:
             obs["legal_moves"] = self.legal_summary()
             if include_legal_list:
                 obs["legal_moves"]["all"] = self.legal_moves()
-        return obs
+        return copy.deepcopy(obs)  # 共通の凡例や履歴と同じオブジェクトを渡さない
 
     def _last_round_view(self, color: str) -> dict | None:
         if not self.history:

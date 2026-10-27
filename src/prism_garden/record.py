@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import copy
 import json
 
 from . import views
@@ -15,7 +16,8 @@ RECORD_VERSION = 1
 
 
 def make_record(m: Match, players: dict | None = None, meta: dict | None = None) -> dict:
-    return {
+    # 深いコピーを返す(記録を書き換えても試合や共通の凡例は変わらない)
+    return copy.deepcopy({
         "format": RECORD_FORMAT,
         "format_version": RECORD_VERSION,
         "rules_version": RULES_VERSION,
@@ -31,7 +33,7 @@ def make_record(m: Match, players: dict | None = None, meta: dict | None = None)
         "forfeit": m.forfeit_info,
         "finished": m.finished,
         "result": m.result(),
-    }
+    })
 
 
 def replay(record: dict) -> Match:

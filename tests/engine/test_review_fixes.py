@@ -201,6 +201,31 @@ class TestArgs(unittest.TestCase):
         Match(0, rounds=1, timeout_forfeit=1)
 
 
+class TestReturnedObjectsAreCopies(unittest.TestCase):
+    """軽微-6: 観測・ラウンドの結果・記録を書き換えても、試合や別の試合に影響しない。"""
+
+    def test_copies(self):
+        a, b = Match(7), Match(8)
+        o = a.observation("red")
+        o["legend"]["board"]["."] = "HACKED"
+        o["protected_cells"].append("Z9")
+        self.assertNotIn("HACKED", json.dumps(b.observation("red")))
+        self.assertNotIn("Z9", b.observation("red")["protected_cells"])
+        a.submit("red", "pass", comment="hi")
+        h = a.submit("blue", "pass")["result"]
+        h["comments"]["red"] = "changed"
+        h["gained"]["red"] = 999
+        self.assertEqual(a.history[0]["comments"]["red"], "hi")
+        rec = a.to_record()
+        rec["rounds"][0]["comments"]["red"] = "changed"
+        rec["legend"]["board"]["."] = "HACKED"
+        self.assertEqual(a.history[0]["comments"]["red"], "hi")
+        self.assertNotIn("HACKED", json.dumps(b.to_record()))
+        lr = a.observation("blue")["last_round"]
+        lr["events"].append({"type": "fake"})
+        self.assertEqual(a.observation("blue")["last_round"]["events"], [])
+
+
 class TestComments(unittest.TestCase):
     """中-4: 相手の一言は、既定では相手の観測に入れない(観戦と記録だけ)。"""
 
