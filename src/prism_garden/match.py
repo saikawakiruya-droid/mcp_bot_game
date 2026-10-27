@@ -415,19 +415,8 @@ def clean_comment(comment) -> str | None:
     return c or None
 
 
-def _snapshot(b, locked) -> dict:
-    """盤の状態一式(記録・観戦用)。"""
-    pr, pb = score(b)
-    return {
-        "board": views.board_compact(b),
-        "light": views.light_compact(b),
-        "mirrors": views.mirrors_list(b, locked),
-        "crystals": views.crystals_list(b),
-        "locked_next": views.locked_list(b, locked),
-        "beams": views.beams(b),
-        "lit": views.lit_sets(b),
-        "points": {"red": pr, "blue": pb},
-    }
+# 互換のための別名(盤の状態一式は views.snapshot)
+_snapshot = views.snapshot
 
 
 def _short(mj: dict) -> str:

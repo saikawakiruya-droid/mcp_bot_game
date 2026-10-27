@@ -7,10 +7,10 @@
 from __future__ import annotations
 
 from .core import (BACKSLASH, COLS, CRYSTAL, N, PORTS, PROTECTED, SLASH, cellname,
-                   light_masks, trace_path)
+                   light_masks, score, trace_path)
+from .moves import MIRROR_WORD
 
 BOARD_SYMBOL = {".": ".", SLASH: "/", BACKSLASH: "L", CRYSTAL: "#"}
-MIRROR_WORD = {SLASH: "slash", BACKSLASH: "backslash"}
 
 LEGEND = {
     "board": {
@@ -117,3 +117,18 @@ def lit_sets(b) -> dict:
         elif bl:
             bo.append(cellname(i))
     return {"red_only": ro, "blue_only": bo, "both": both}
+
+
+def snapshot(b, locked) -> dict:
+    """盤の状態一式(記録・観戦用)。locked は次のラウンドに裏返せないマスの集合。"""
+    pr, pb = score(b)
+    return {
+        "board": board_compact(b),
+        "light": light_compact(b),
+        "mirrors": mirrors_list(b, locked),
+        "crystals": crystals_list(b),
+        "locked_next": locked_list(b, locked),
+        "beams": beams(b),
+        "lit": lit_sets(b),
+        "points": {"red": pr, "blue": pb},
+    }

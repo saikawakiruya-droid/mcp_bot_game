@@ -9,7 +9,7 @@ import copy
 import json
 
 from . import views
-from .match import COLORS, RULES_VERSION, Match, _snapshot
+from .match import COLORS, RULES_VERSION, Match
 
 RECORD_FORMAT = "prism_garden/record"
 RECORD_VERSION = 1
@@ -28,7 +28,7 @@ def make_record(m: Match, players: dict | None = None, meta: dict | None = None)
         "players": dict(players or {}),
         "meta": dict(meta or {}),
         "legend": {"board": views.LEGEND["board"], "light": views.LEGEND["light"]},
-        "initial": _snapshot(m.initial_board, frozenset()),
+        "initial": views.snapshot(m.initial_board, frozenset()),
         "rounds": [dict(h) for h in m.history],
         "forfeit": m.forfeit_info,
         "finished": m.finished,
