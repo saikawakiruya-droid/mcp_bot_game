@@ -94,7 +94,7 @@ export function updateMoves(s) {
   const box = $('moves');
   box.replaceChildren();
   if (!s.moves) {
-    box.appendChild(el('p', 'note', s.ok ? 'まだ手はありません(開始前の盤)。' : s.error || 'まだ記録がありません。'));
+    box.appendChild(el('p', 'note', s.ok ? 'まだ手はありません(開始前の盤)。' : 'まだ記録がありません。'));
     $('roundnote').textContent = '';
     return;
   }
@@ -193,7 +193,11 @@ export function updatePair(s, linkFor) {
     box.appendChild(tbl);
   }
   if (p.result && (s.finished || p.index !== p.of)) {
-    box.appendChild(el('p', 'pairres', p.result.text + (p.result.margin !== null ? `(${p.a} から見た得点差 ${p.result.margin > 0 ? '+' : ''}${p.result.margin})` : '')));
+    const m = p.result.margin;
+    const how = p.result.decidedBy === 'margin' && m !== null ? `(2試合の得点差 ${Math.abs(m)})`
+      : p.result.decidedBy === 'games_won' ? '(得点差が同じで、勝った試合の数)'
+      : p.result.decidedBy === 'forfeit' ? '(不戦敗)' : '';
+    box.appendChild(el('p', 'pairres', p.result.text + how));
   }
 }
 
